@@ -1,6 +1,7 @@
 package transactions
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -19,9 +20,10 @@ import (
 type ClaimsGetter func(r *http.Request) *auth.JWTClaims
 
 type Handler struct {
-	service      *Service
-	pool         *pgxpool.Pool
-	claimsGetter ClaimsGetter
+	service          *Service
+	pool             *pgxpool.Pool
+	claimsGetter     ClaimsGetter
+	onExpenseCreated func(ctx context.Context, profileID uuid.UUID, categoryID *uuid.UUID)
 }
 
 func NewHandler(service *Service, pool *pgxpool.Pool, claimsGetter ClaimsGetter) *Handler {
@@ -30,6 +32,11 @@ func NewHandler(service *Service, pool *pgxpool.Pool, claimsGetter ClaimsGetter)
 		pool:         pool,
 		claimsGetter: claimsGetter,
 	}
+}
+
+// SetOnExpenseCreated registers an optional async hook invoked after an expense is created (e.g. bot budget alerts).
+func (h *Handler) SetOnExpenseCreated(fn func(ctx context.Context, profileID uuid.UUID, categoryID *uuid.UUID)) {
+	h.onExpenseCreated = fn
 }
 
 func (h *Handler) resolveProfileID(r *http.Request, userID uuid.UUID) (uuid.UUID, error) {
@@ -209,6 +216,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		}
 		response.Error(w, http.StatusBadRequest, err.Error())
 		return
+	}
+
+	if tx.Type == "expense" && tx.CategoryID != nil && h.onExpenseCreated != nil {
+		go h.onExpenseCreated(context.Background(), profileID, tx.CategoryID)
 	}
 
 	response.JSON(w, http.StatusCreated, tx)

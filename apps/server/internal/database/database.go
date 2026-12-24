@@ -103,11 +103,44 @@ func (db *DB) EnsureMigrations(ctx context.Context) error {
 		);
 		CREATE INDEX IF NOT EXISTS idx_tx_splits_account ON koin_finance.transaction_splits (account_id, is_settled);
 		CREATE INDEX IF NOT EXISTS idx_tx_splits_tx ON koin_finance.transaction_splits (transaction_id);
+
+		-- Epic 12: Messaging Bot (Telegram & WhatsApp)
+		CREATE TABLE IF NOT EXISTS koin_auth.bot_links (
+			id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+			user_id uuid NOT NULL REFERENCES koin_auth.users(id) ON DELETE CASCADE,
+			active_profile_id uuid NOT NULL REFERENCES koin_auth.profiles(id) ON DELETE CASCADE,
+			provider varchar(20) NOT NULL CHECK (provider IN ('telegram', 'whatsapp')),
+			external_chat_id varchar(128),
+			external_username varchar(128),
+			otp_code varchar(16),
+			status varchar(20) DEFAULT 'pending' NOT NULL,
+			alerts_enabled boolean DEFAULT true NOT NULL,
+			expires_at timestamp with time zone,
+			verified_at timestamp with time zone,
+			last_interaction_at timestamp with time zone,
+			created_at timestamp with time zone DEFAULT now() NOT NULL,
+			updated_at timestamp with time zone DEFAULT now() NOT NULL
+		);
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_bot_links_otp ON koin_auth.bot_links (otp_code) WHERE otp_code IS NOT NULL;
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_bot_links_provider_chat ON koin_auth.bot_links (provider, external_chat_id) WHERE external_chat_id IS NOT NULL AND status = 'linked';
+		CREATE INDEX IF NOT EXISTS idx_bot_links_user ON koin_auth.bot_links (user_id, status);
+
+		CREATE TABLE IF NOT EXISTS koin_auth.bot_pending_actions (
+			id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+			bot_link_id uuid NOT NULL REFERENCES koin_auth.bot_links(id) ON DELETE CASCADE,
+			action_type varchar(32) NOT NULL,
+			payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+			created_transaction_id uuid,
+			expires_at timestamp with time zone NOT NULL,
+			resolved_at timestamp with time zone,
+			created_at timestamp with time zone DEFAULT now() NOT NULL
+		);
+		CREATE INDEX IF NOT EXISTS idx_bot_pending_link ON koin_auth.bot_pending_actions (bot_link_id, expires_at);
 	`
 	if _, err := db.Pool.Exec(ctx, ddl); err != nil {
 		return err
 	}
-	log.Println("[Koin Database] Incremental schema migrations verified (Epic 9 ready)")
+	log.Println("[Koin Database] Incremental schema migrations verified (Epic 9 + Epic 12 ready)")
 	return nil
 }
 
