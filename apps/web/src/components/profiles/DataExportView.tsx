@@ -607,7 +607,7 @@ export const DataExportView: React.FC = () => {
                     onClick={() => setJsonPreviewTab(tab.id)}
                     className={`px-2.5 py-1 text-[11px] font-mono border transition-colors shrink-0 ${
                       jsonPreviewTab === tab.id
-                        ? 'border-primary/60 bg-primary/10 text-primary font-semibold'
+                        ? 'border-foreground/30 bg-muted/30 text-foreground font-semibold'
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >

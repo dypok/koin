@@ -246,8 +246,8 @@ export const CurrencySettingsView: React.FC = () => {
               Todas las estadísticas, presupuestos y flujos de caja de este perfil se consolidan en esta divisa.
             </p>
           </div>
-          <span className="text-xs font-mono text-primary font-semibold">
-            Actual: {currentBaseCurrency}
+          <span className="text-xs font-mono text-muted-foreground">
+            Actual: <strong className="text-foreground font-semibold">{currentBaseCurrency}</strong>
           </span>
         </div>
 

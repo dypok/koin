@@ -629,10 +629,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           <p
                             className={`text-sm font-bold font-mono ${
                               isExpense
-                                ? 'text-destructive'
+                                ? 'text-rose-500'
                                 : isIncome
-                                ? 'text-primary'
-                                : 'text-foreground'
+                                ? 'text-emerald-500'
+                                : 'text-sky-400'
                             }`}
                           >
                             {isExpense && '-'}

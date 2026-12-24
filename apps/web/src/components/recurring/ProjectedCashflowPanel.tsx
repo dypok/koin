@@ -79,7 +79,7 @@ export const ProjectedCashflowPanel: React.FC = () => {
                 onClick={() => setDays(d)}
                 className={`px-2 py-0.5 transition-colors ${
                   days === d
-                    ? 'bg-primary text-primary-foreground font-semibold'
+                    ? 'bg-foreground text-background font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -101,7 +101,7 @@ export const ProjectedCashflowPanel: React.FC = () => {
       </div>
 
       {processMessage && (
-        <div className="p-2.5 border border-primary/30 bg-primary/5 text-primary text-[11px] font-mono">
+        <div className="p-2.5 border border-border/60 bg-muted/15 text-foreground text-[11px] font-mono">
           {processMessage}
         </div>
       )}
@@ -130,7 +130,7 @@ export const ProjectedCashflowPanel: React.FC = () => {
           <span className="text-[10px] font-mono uppercase text-muted-foreground block">Saldo Libre Estimado</span>
           <span
             className={`text-sm font-mono font-bold mt-0.5 block ${
-              freeBalanceNum < 0 ? 'text-rose-500' : 'text-primary'
+              freeBalanceNum < 0 ? 'text-rose-500' : 'text-emerald-500'
             }`}
           >
             {formatMoney(projection?.projectedFreeBalance || 0, baseCurrency)}

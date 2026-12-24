@@ -14,7 +14,7 @@
     --muted: 240 5% 96%;               /* Subtle Clean Surface */
     --muted-foreground: 240 5% 36%;    /* Sharp High-Contrast Slate Gray (6.8:1 contrast on white) */
     --border: 240 6% 84%;              /* Clean Visible 1px Hairline #D5D5DB */
-    --destructive: 350 89% 50%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
   }
 
@@ -29,7 +29,7 @@
     --muted: 240 4% 15%;              /* #1e1e24 Deep Surface */
     --muted-foreground: 240 5% 65%;    /* #a1a1aa Muted Labels */
     --border: 240 4% 16%;              /* #23232a 1px Border Hairlines */
-    --destructive: 350 89% 60%;        /* #f43f5e Financial Expense Coral */
+    --destructive: 0 84% 60%;        /* Semantic crimson red for errors/alerts */
     --destructive-foreground: 0 0% 98%;
   }
 
@@ -42,7 +42,7 @@
     --border: 0 0% 12%;
     --muted: 0 0% 8%;
     --muted-foreground: 0 0% 60%;
-    --destructive: 350 89% 60%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
   }
 }

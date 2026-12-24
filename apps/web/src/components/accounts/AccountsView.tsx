@@ -142,16 +142,21 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
       {/* 2. Total Net Balance Banner (Cardless, Minimalist 1px Border) */}
       <div className="p-5 border border-border/40 bg-muted/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground font-mono">
-            Balance Consolidado en {targetCurrency}
+          <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase font-bold tracking-wider text-muted-foreground font-mono">
+            <span>Balance Consolidado en {targetCurrency}</span>
             {liveConversionEnabled && (hasForeignAccounts || displayCurrency) && (
-              <span className="ml-2 text-primary font-normal normal-case">
-                (Conversión del día activa)
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground font-normal normal-case">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Conversión del día activa</span>
               </span>
             )}
-          </span>
+          </div>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl sm:text-3xl font-mono font-bold text-foreground">
+            <span
+              className={`text-2xl sm:text-3xl font-mono font-bold ${
+                totalBalance < 0 ? 'text-rose-500' : 'text-foreground'
+              }`}
+            >
               {formatMoney(totalBalance, targetCurrency)}
             </span>
             <span className="text-xs text-muted-foreground font-mono uppercase">
@@ -167,11 +172,16 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
               onClick={() => setLiveConversionEnabled(!liveConversionEnabled)}
               className={`px-2.5 py-1 border text-[11px] font-mono flex items-center gap-1.5 transition-colors ${
                 liveConversionEnabled
-                  ? 'border-primary/50 bg-primary/10 text-primary font-semibold'
-                  : 'border-border/50 text-muted-foreground hover:text-foreground'
+                  ? 'border-border/80 bg-muted/25 text-foreground font-semibold'
+                  : 'border-border/40 text-muted-foreground hover:text-foreground'
               }`}
               title="Activar o desactivar la conversión automática de saldos con la tasa del día"
             >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  liveConversionEnabled ? 'bg-emerald-500' : 'bg-muted-foreground/40'
+                }`}
+              />
               <ArrowLeftRight className="w-3 h-3" />
               <span>Conversión del día: {liveConversionEnabled ? 'Activa' : 'Inactiva'}</span>
             </button>
@@ -180,7 +190,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
               <button
                 type="button"
                 onClick={onGoToCurrencies}
-                className="px-2.5 py-1 border border-border/50 hover:border-primary/50 text-[11px] font-mono text-muted-foreground hover:text-primary flex items-center gap-1.5 transition-colors"
+                className="px-2.5 py-1 border border-border/50 hover:border-border text-[11px] font-mono text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
               >
                 <Coins className="w-3 h-3" />
                 <span>Divisas y Tasas</span>
@@ -214,7 +224,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
               onClick={() => setFilterType(tab.key)}
               className={`px-3 py-1.5 border transition-colors shrink-0 ${
                 isSelected
-                  ? 'border-primary bg-primary/10 text-primary font-semibold'
+                  ? 'border-foreground/30 bg-muted/25 text-foreground font-semibold'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10'
               }`}
             >
@@ -305,7 +315,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
                   <div className="text-right">
                     <p
                       className={`text-base font-mono font-bold tracking-tight ${
-                        isNegative ? 'text-destructive' : 'text-foreground'
+                        isNegative ? 'text-rose-500' : 'text-foreground'
                       }`}
                     >
                       {formatMoney(acc.currentBalance, acc.currency)}
@@ -314,7 +324,11 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
                       Saldo en {acc.currency}
                     </p>
                     {liveConversionEnabled && acc.currency !== targetCurrency && (
-                      <p className="text-[11px] font-mono text-primary/90 mt-0.5">
+                      <p
+                        className={`text-[11px] font-mono mt-0.5 ${
+                          isNegative ? 'text-rose-400/80' : 'text-muted-foreground'
+                        }`}
+                      >
                         ≈ {formatMoney(convertMoney(acc.currentBalance, acc.currency, targetCurrency, exchangeRates), targetCurrency)} ({targetCurrency})
                       </p>
                     )}

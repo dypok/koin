@@ -556,7 +556,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                               ? 'text-rose-500'
                               : isIncome
                               ? 'text-emerald-500'
-                              : 'text-primary'
+                              : 'text-sky-400'
                           }`}
                         >
                           {isExpense ? '- ' : isIncome ? '+ ' : ''}
