@@ -192,7 +192,7 @@ func (s *Service) HandleIncoming(ctx context.Context, provider, chatID, username
 	if len(audioBytes) > 0 {
 		if !s.stt.IsConfigured() {
 			reply := BotReply{
-				Text: "Recibí tu nota de voz, pero el servidor aún no tiene configurada la transcripción STT (`STT_API_KEY`). Envíame el movimiento en texto por ahora, por ejemplo: `gasté 35 mil en almuerzo con Nu`.",
+				Text: "Recibí tu nota de voz, pero el servidor aún no tiene configurada la transcripción STT (`STT_API_URL` para Whisper local o `STT_API_KEY`). Envíame el movimiento en texto por ahora, por ejemplo: `gasté 35 mil en almuerzo con Nu`.",
 			}
 			s.sendOutbound(ctx, provider, chatID, reply)
 			return reply, nil

@@ -70,9 +70,6 @@ func Load() *Config {
 	}
 
 	sttURL := os.Getenv("STT_API_URL")
-	if sttURL == "" {
-		sttURL = "https://api.openai.com/v1/audio/transcriptions"
-	}
 	sttKey := os.Getenv("STT_API_KEY")
 	if sttKey == "" {
 		sttKey = os.Getenv("OPENAI_API_KEY")

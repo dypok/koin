@@ -11,6 +11,20 @@ services:
       JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_key_koin_change_in_production_min32}
       CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:8080,http://localhost:3000,http://koin-web,http://localhost"
       NODE_ENV: ${NODE_ENV:-development}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      # Telegram Bot (opcional)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      # WhatsApp Cloud API (opcional)
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      # Speech-to-Text: Whisper local (perfil `stt`) o API compatible (opcional)
+      STT_API_URL: ${STT_API_URL:-}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-}
     ports:
       - "${API_PORT:-3000}:3000"
     networks:
@@ -28,6 +42,35 @@ services:
       - "${WEB_PORT:-5173}:80"
     networks:
       - koin-network
+
+  # Whisper local 100% self-hosted (sin API key externa). Activar con: --profile stt
+  koin-stt:
+    image: fedirz/faster-whisper-server:latest-cpu
+    container_name: koin-stt
+    profiles: ["stt"]
+    restart: unless-stopped
+    environment:
+      WHISPER__MODEL: ${STT_MODEL:-Systran/faster-whisper-small}
+      WHISPER__INFERENCE_DEVICE: cpu
+    volumes:
+      - koin_stt_models:/root/.cache/huggingface
+    networks:
+      - koin-network
+
+  # Túnel HTTPS efímero para recibir webhooks de Telegram/WhatsApp en local. Activar con: --profile tunnel
+  koin-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: koin-tunnel
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://koin-api:3000
+    depends_on:
+      - koin-api
+    networks:
+      - koin-network
+
+volumes:
+  koin_stt_models:
 
 networks:
   koin-network:

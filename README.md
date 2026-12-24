@@ -151,13 +151,20 @@ Toda la arquitectura, decisiones de diseño, modelo de datos y entregables está
 
 ### Local con Docker Compose / Contenedor Unificado
 ```bash
-# 1. Clonar el repositorio
+# 1. Clonar el repositorio y copiar variables
 git clone https://github.com/dypok/koin.git
 cd koin
+cp .env.example .env
 
 # 2. Levantar la infraestructura local
 docker compose up -d --build
+
+# Opcional: añadir Whisper local (sin API key) y/o túnel HTTPS para webhooks
+docker compose --profile stt up -d
+docker compose --profile stt --profile tunnel up -d
 ```
+- `koin-stt` corre `faster-whisper-server` en CPU (`STT_API_URL=http://koin-stt:8000/v1/audio/transcriptions`, `STT_API_KEY` vacío).
+- `koin-tunnel` expone `koin-api:3000` por HTTPS con Cloudflare Tunnel (`docker logs koin-tunnel` muestra la URL pública para registrar los webhooks de Telegram/WhatsApp).
 
 ### Producción en Heroku (`DEPLOY-01`)
 El proyecto incluye `Dockerfile`, `heroku.yml` y el workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Configura los siguientes secretos/variables:

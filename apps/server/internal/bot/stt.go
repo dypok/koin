@@ -13,35 +13,40 @@ import (
 	"time"
 )
 
-var ErrSTTNotConfigured = errors.New("transcripción de audio no configurada (define STT_API_KEY u OPENAI_API_KEY)")
+var ErrSTTNotConfigured = errors.New("transcripción de audio no configurada (define STT_API_URL para Whisper local o STT_API_KEY para nube)")
 
 type STTClient struct {
-	APIURL string
-	APIKey string
-	Model  string
-	http   *http.Client
+	APIURL    string
+	APIKey    string
+	Model     string
+	customURL bool
+	http      *http.Client
 }
 
 func NewSTTClient(apiURL, apiKey, model string) *STTClient {
-	if apiURL == "" {
+	apiURL = strings.TrimSpace(apiURL)
+	apiKey = strings.TrimSpace(apiKey)
+	customURL := apiURL != ""
+	if !customURL && apiKey != "" {
 		apiURL = "https://api.openai.com/v1/audio/transcriptions"
 	}
 	if model == "" {
 		model = "whisper-1"
 	}
 	return &STTClient{
-		APIURL: apiURL,
-		APIKey: apiKey,
-		Model:  model,
-		http:   &http.Client{Timeout: 30 * time.Second},
+		APIURL:    apiURL,
+		APIKey:    apiKey,
+		Model:     model,
+		customURL: customURL,
+		http:      &http.Client{Timeout: 60 * time.Second},
 	}
 }
 
 func (c *STTClient) IsConfigured() bool {
-	return c.APIKey != ""
+	return c.APIKey != "" || (c.customURL && c.APIURL != "")
 }
 
-// Transcribe sends raw audio bytes (.ogg/.opus/.m4a/.mp3) to an OpenAI-compatible Whisper endpoint.
+// Transcribe sends raw audio bytes (.ogg/.opus/.m4a/.mp3) to a local or cloud OpenAI-compatible Whisper endpoint.
 func (c *STTClient) Transcribe(ctx context.Context, audioBytes []byte, filename string) (string, error) {
 	if !c.IsConfigured() {
 		return "", ErrSTTNotConfigured
@@ -69,7 +74,9 @@ func (c *STTClient) Transcribe(ctx context.Context, audioBytes []byte, filename 
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	if c.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	}
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 
 	resp, err := c.http.Do(req)

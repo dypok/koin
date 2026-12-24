@@ -337,7 +337,7 @@ export const BotSettingsView: React.FC = () => {
               Transcripción de Audio
             </span>
             <span className={status?.sttConfigured ? 'text-emerald-400' : 'text-muted-foreground'}>
-              {status?.sttConfigured ? 'Activa' : 'Sin STT_API_KEY'}
+              {status?.sttConfigured ? 'Activa' : 'Sin configurar'}
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground">
