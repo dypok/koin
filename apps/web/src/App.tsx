@@ -47,18 +47,24 @@ type SettingsSubTab =
   | 'categories'
   | 'data';
 
+type BudgetsSubTab = 'budgets' | 'goals';
+
 function parseRoute(pathname: string): {
   tab: NavigationTab;
   txSubTab: TransactionsSubTab;
   settingsSubTab: SettingsSubTab;
+  budgetsSubTab: BudgetsSubTab;
 } {
   const clean = pathname.toLowerCase().replace(/\/+$/, '') || '/';
 
   if (clean === '/home' || clean === '/inicio') {
-    return { tab: 'home', txSubTab: 'history', settingsSubTab: 'profiles' };
+    return { tab: 'home', txSubTab: 'history', settingsSubTab: 'profiles', budgetsSubTab: 'budgets' };
+  }
+  if (clean === '/goals' || clean === '/metas' || clean === '/bolsillos') {
+    return { tab: 'budgets', txSubTab: 'history', settingsSubTab: 'profiles', budgetsSubTab: 'goals' };
   }
   if (clean === '/budgets' || clean === '/presupuestos') {
-    return { tab: 'budgets', txSubTab: 'history', settingsSubTab: 'profiles' };
+    return { tab: 'budgets', txSubTab: 'history', settingsSubTab: 'profiles', budgetsSubTab: 'budgets' };
   }
   if (
     clean.startsWith('/transactions') ||
@@ -71,9 +77,9 @@ function parseRoute(pathname: string): {
       clean.includes('fijo') ||
       clean.includes('deuda')
     ) {
-      return { tab: 'history', txSubTab: 'recurring', settingsSubTab: 'profiles' };
+      return { tab: 'history', txSubTab: 'recurring', settingsSubTab: 'profiles', budgetsSubTab: 'budgets' };
     }
-    return { tab: 'history', txSubTab: 'history', settingsSubTab: 'profiles' };
+    return { tab: 'history', txSubTab: 'history', settingsSubTab: 'profiles', budgetsSubTab: 'budgets' };
   }
   if (clean.startsWith('/settings') || clean.startsWith('/configuracion')) {
     if (
@@ -83,25 +89,25 @@ function parseRoute(pathname: string): {
       clean.includes('rate') ||
       clean.includes('tasa')
     ) {
-      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'currencies' };
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'currencies', budgetsSubTab: 'budgets' };
     }
     if (clean.includes('category') || clean.includes('categoria') || clean.includes('categories') || clean.includes('categorias')) {
-      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'categories' };
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'categories', budgetsSubTab: 'budgets' };
     }
     if (clean.includes('data') || clean.includes('export') || clean.includes('datos') || clean.includes('backup')) {
-      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'data' };
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'data', budgetsSubTab: 'budgets' };
     }
     if (clean.includes('appearance') || clean.includes('apariencia') || clean.includes('colores')) {
-      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'appearance' };
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'appearance', budgetsSubTab: 'budgets' };
     }
     if (clean.includes('security') || clean.includes('seguridad') || clean.includes('pin')) {
-      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'security' };
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'security', budgetsSubTab: 'budgets' };
     }
-    return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'profiles' };
+    return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'profiles', budgetsSubTab: 'budgets' };
   }
 
   // Default to accounts ('/accounts')
-  return { tab: 'accounts', txSubTab: 'history', settingsSubTab: 'profiles' };
+  return { tab: 'accounts', txSubTab: 'history', settingsSubTab: 'profiles', budgetsSubTab: 'budgets' };
 }
 
 function getPathForState(
@@ -139,12 +145,14 @@ export default function App() {
       tab: 'accounts' as NavigationTab,
       txSubTab: 'history' as TransactionsSubTab,
       settingsSubTab: 'profiles' as SettingsSubTab,
+      budgetsSubTab: 'budgets' as BudgetsSubTab,
     };
   }, []);
 
   const [activeTab, setActiveTabState] = useState<NavigationTab>(initialRoute.tab);
   const [transactionsSubTab, setTransactionsSubTabState] = useState<TransactionsSubTab>(initialRoute.txSubTab);
   const [settingsSubTab, setSettingsSubTabState] = useState<SettingsSubTab>(initialRoute.settingsSubTab);
+  const [budgetsSubTab, setBudgetsSubTab] = useState<BudgetsSubTab>(initialRoute.budgetsSubTab);
 
   const [isMovimientosDropdownOpen, setIsMovimientosDropdownOpen] = useState(false);
   const [recurringTrigger, setRecurringTrigger] = useState(0);
@@ -835,7 +843,17 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'budgets' && <BudgetsView />}
+          {activeTab === 'budgets' && (
+            <BudgetsView
+              initialSection={budgetsSubTab}
+              onSectionChange={(section) => {
+                setBudgetsSubTab(section);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', section === 'goals' ? '/goals' : '/budgets');
+                }
+              }}
+            />
+          )}
 
           {activeTab === 'home' && (
             <HomeDashboardView

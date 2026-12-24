@@ -1,10 +1,11 @@
-# Roadmap de Ejecución — Koin v1.0.0 (Épicas 1–10)
+# Roadmap de Ejecución — Koin v1.0.0 (Épicas 1–12)
 
-Hoja de ruta unificada de **Koin** donde todas las épicas (1–10) forman parte del lanzamiento **`v1.0.0`** sobre el stack real en producción:
+Hoja de ruta unificada de **Koin** donde todas las épicas (1–12) forman parte del lanzamiento **`v1.0.0`** sobre el stack real en producción:
 - **Backend:** Go 1.26 + Chi Router + `pgxpool` + `shopspring/decimal` + Argon2id + JWT
 - **Frontend:** React 19 + TypeScript 5.7 + Vite 6 + Tailwind CSS 3.4 + Zustand 5 + Recharts
 - **Base de Datos:** PostgreSQL 16 Multi-Schema (`koin_auth`, `koin_finance`, `koin_analytics`, `koin_system`)
 - **Móvil:** Capacitor 7 (Android)
+- **Canales Conversacionales:** WhatsApp Cloud API + Telegram Bot API (texto + audio STT)
 - **Infraestructura:** Turborepo + pnpm + Docker / Heroku Container (`Dockerfile` + `heroku.yml`) + GitHub Actions CI/CD
 
 ---
@@ -13,14 +14,15 @@ Hoja de ruta unificada de **Koin** donde todas las épicas (1–10) forman parte
 
 ```mermaid
 flowchart LR
-    A["Epics 1-7 + FX-01 + Epic 8 (Listo)"] --> B["Epic 9: Metas y Split"]
-    B --> C["Epic 10: Móvil Avanzado y Offline"]
-    C --> D["Cierre v1.0.0: DEPLOY-01 y DEPLOY-02"]
+    A["Epics 1-9 + FX-01 (Listo)"] --> B["Epic 11: Onboarding & QA Fixes"]
+    B --> C["Epic 12: Bot WhatsApp/Telegram"]
+    C --> D["Epic 10: Móvil Avanzado y Offline"]
+    D --> E["Cierre v1.0.0: DEPLOY-01 y DEPLOY-02"]
 ```
 
 ---
 
-## 1. Completado en `v1.0.0` (43 / 70 SP)
+## 1. Completado en `v1.0.0` (33 HUs — 118 SP)
 
 ### Épicas Base (Épicas 1–7 — 27 / 29 HUs, 92 / 98 SP)
 - [x] **Epic 1 — Monorepo y DevOps** (`SETUP-01`, `SETUP-02`, `SETUP-03`) — 9 SP
@@ -38,45 +40,55 @@ flowchart LR
 - [x] **Vista previa JSON mejorada:** franja KPI de 5 columnas y tabla interactiva (`Cuentas`, `Movimientos`, `Compromisos`) antes de restaurar respaldos.
 
 ### Epic 8 — Soberanía de Datos y Automatización (11 SP)
-- [x] **`DATA-01` (5 SP) — Restauración JSON e Importador CSV Bancario:** restauración SQL atómica e importador CSV con presets (`Genérico`, `Bancolombia`, `Nu`, `Nequi`, `BBVA`, `Revolut`), mapeo de columnas y deduplicación.
-- [x] **`REC-02` (3 SP) — Scheduler Automático de Recurrentes y Proyección 30 Días:** worker cada 6h en Go (`process-due`) y panel de flujo proyectado (`15d` / `30d` / `60d`).
-- [x] **`ANL-04` (3 SP) — Evolución Histórica de Patrimonio Neto:** gráfico de área/línea en Recharts (`6M` / `12M`).
+- [x] **`DATA-01` (5 SP) — Restauración JSON e Importador CSV Bancario.**
+- [x] **`REC-02` (3 SP) — Scheduler Automático de Recurrentes y Proyección 30 Días.**
+- [x] **`ANL-04` (3 SP) — Evolución Histórica de Patrimonio Neto.**
+
+### Epic 9 — Metas de Ahorro y Colaboración Avanzada (10 SP)
+- [x] **`GOAL-01` (5 SP) — Bolsillos / Metas de Ahorro (*Sinking Funds*).**
+- [x] **`COLLAB-01` (5 SP) — División de Gastos y Liquidación en Cuentas Compartidas.**
 
 ---
 
-## 2. Pendiente para Cerrar `v1.0.0`
+## 2. Pendiente para Cerrar `v1.0.0` (11 HUs — 41 SP)
 
-### A. Epic 9 — Metas de Ahorro y Colaboración Avanzada (10 SP)
-- [ ] **`GOAL-01` (5 SP) — Bolsillos / Metas de Ahorro (*Sinking Funds*):**
-  - Metas virtuales vinculadas opcionalmente a una cuenta con fecha objetivo, aporte mensual sugerido, historial de aportes/retiros y barra plana de 4px.
-- [ ] **`COLLAB-01` (5 SP) — División de Gastos y Liquidación en Cuentas Compartidas:**
-  - División `equal` (50/50), `percentage` (%) o `exact` (monto exacto) entre miembros de una cuenta compartida.
-  - Balance neto de liquidación (*"Perfil A le debe $X a Perfil B"*) saldable en 1 toque.
+### A. Epic 11 — Inducción (Onboarding), Pulido Visual y UX Diaria (9 SP) *(Ver [QA_AUDIT_AND_ONBOARDING_PLAN.md](QA_AUDIT_AND_ONBOARDING_PLAN.md))*
+- [ ] **`ONB-01` (3 SP) — Tutorial Interactivo de Inducción Post-Registro:**
+  - Flujo guiado de 4 pasos (`Perfil y Moneda Base` → `Saldos Iniciales` → `Registro 2 Toques` → `Control Proactivo`), omisible y relanzable desde Configuración.
+- [ ] **`UX-01` (3 SP) — Hardening Móvil, Reactividad y Pulido Visual (QA P0/P1):**
+  - Refresco reactivo de `ProjectedCashflowPanel`, barra inferior móvil fija (`fixed bottom-0`), fixes de overflow en `/goals` y truncamiento en `/budgets`, desfase UTC `"Ayer"`, traducción de tipos de cuenta, colores de dona, doble signo en tarjeta de crédito y limpieza de jerga técnica/inglés.
+- [ ] **`UX-02` (3 SP) — Mejoras de Uso Diario:**
+  - Edición de movimientos, búsqueda por categoría/cuenta, alerta de sobregiro en efectivo/débito, tasa redondeada con tooltip, aclaración de conversión inactiva, flujo de pago de tarjeta de crédito y cierre por `Escape` / footer sticky en modales.
 
-### B. Epic 10 — Móvil Nativo Avanzado y Offline-First (11 SP)
-- [ ] **`MOB-04` (3 SP) — Biometría Nativa Android:**
-  - Conectar huella / rostro al desbloqueo de perfiles con PIN reutilizando la columna `use_biometrics` en `koin_auth.profiles`.
-- [ ] **`MOB-05` (5 SP) — Modo Offline-First con Cola de Sincronización:**
-  - Cola local en `IndexedDB` / storage nativo de Capacitor con `client_tx_id` idempotente en Go y sincronización automática al reconectar.
-- [ ] **`MOB-06` (3 SP) — App Shortcuts, Quick Tile y Lector Local de Notificaciones:**
-  - Atajo de ícono / Quick Tile directo a `QuickEntryPad` y detección opcional y local de notificaciones/SMS bancarios.
+### B. Epic 12 — Asistente Conversacional WhatsApp / Telegram (15 SP)
+- [ ] **`BOT-01` (5 SP) — Vinculación Segura OTP / Deep-Link y Gateway Webhook:**
+  - Tabla `koin_auth.bot_links`, endpoints de vinculación y webhooks firmados de Telegram y WhatsApp Cloud API con detección automática de perfil, cuentas, categorías y presupuestos.
+- [ ] **`BOT-02` (5 SP) — Registro Multimodal por Texto y Notas de Voz (Audio STT + NLU):**
+  - Transcripción de notas de voz + extracción estructurada de monto, divisa, cuenta y clasificación automática con botones interactivos (`Confirmar`, `Cambiar cuenta`, `Cambiar categoría`, `Deshacer`).
+- [ ] **`BOT-03` (5 SP) — Uso Completo de la App en el Bot y Alertas Proactivas:**
+  - Consultas `/saldos`, `/resumen`, `/presupuestos`, `/metas`, `/proximos`, `/perfil`, alertas automáticas de presupuesto 80%/100% y recordatorios de compromisos/cuotas.
 
-### C. Higiene Técnica, Despliegue y QA (`DEPLOY-01`, `DEPLOY-02` — 6 SP)
+### C. Epic 10 — Móvil Nativo Avanzado y Offline-First (11 SP)
+- [ ] **`MOB-04` (3 SP) — Biometría Nativa Android:** huella/rostro conectada a `use_biometrics` en `koin_auth.profiles`.
+- [ ] **`MOB-05` (5 SP) — Modo Offline-First con Cola de Sincronización:** cola local (`IndexedDB`/Capacitor) e idempotencia (`client_tx_id`) en Go.
+- [ ] **`MOB-06` (3 SP) — App Shortcuts, Quick Tile y Lector Local de Notificaciones:** acceso directo a `QuickEntryPad` y detección local opcional de compras.
+
+### D. Higiene Técnica, Despliegue y QA (`DEPLOY-01`, `DEPLOY-02` — 6 SP)
 - [ ] **Alineación de versiones a `1.0.0`:** sincronizar `package.json`, `apps/server/package.json`, `apps/web/package.json`, `packages/shared/package.json` y `README.md`.
-- [ ] **Compatibilidad Capacitor Android:** alinear plugins `@capacitor/app`, `@capacitor/haptics` y `@capacitor/status-bar` (`^8.x`) con `@capacitor/core` / `@capacitor/android` (`^7.6.10`).
-- [ ] **Higiene de documentación:** actualizar `documentation/USER_STORIES.md` al stack real (Go + `pgxpool`).
-- [ ] **CI/CD GitHub Actions:** integrar workflows `.github/workflows/{ci,deploy,android}.yml` y plantilla de PR (rama `chore/github-ci-cd`).
-- [ ] **`DEPLOY-01` (3 SP) — Despliegue Productivo en Heroku:** aprovisionar `heroku-postgresql:essential-0`, configurar `NODE_ENV=production`, `JWT_SECRET` y `CORS_ALLOWED_ORIGINS`, desplegar contenedor unificado y verificar `/api/health` y navegación SPA.
-- [ ] **`DEPLOY-02` (3 SP) — Matriz de Pruebas Funcionales y Evidencias:** 1 caso de prueba por HU, evidencias de velocidad (`<3s`), tests automatizados en Go (`go test -race ./...`) y validación de compilación APK Android.
+- [ ] **Compatibilidad Capacitor Android:** alinear plugins `@capacitor/*` (`^8.x`) con `@capacitor/core` / `@capacitor/android` (`^7.6.10`).
+- [ ] **CI/CD GitHub Actions:** subir workflows `.github/workflows/{ci,deploy,android}.yml` desde la rama local `chore/github-ci-cd` (tras `gh auth refresh -h github.com -s workflow`).
+- [ ] **`DEPLOY-01` (3 SP) — Despliegue Productivo en Heroku.**
+- [ ] **`DEPLOY-02` (3 SP) — Matriz de Pruebas Funcionales y Evidencias.**
 
 ---
 
-## 3. Resumen de Esfuerzo Pendiente para `v1.0.0`
+## 3. Resumen de `v1.0.0`
 
 | Bloque | HUs | Story Points | Estado |
 | :--- | :--- | :---: | :---: |
-| **Epics 1–7 + FX-01 + Epic 8** | 31 HUs | **108 SP** | Listo |
-| **Epic 9 — Metas y Colaboración** | `GOAL-01`, `COLLAB-01` | **10 SP** | En curso |
+| **Epics 1–9 + FX-01** | 33 HUs | **118 SP** | Listo |
+| **Epic 11 — Onboarding & Pulido QA** | `ONB-01`, `UX-01`, `UX-02` | **9 SP** | Pendiente |
+| **Epic 12 — Bot WhatsApp / Telegram** | `BOT-01`, `BOT-02`, `BOT-03` | **15 SP** | Pendiente |
 | **Epic 10 — Móvil Avanzado y Offline** | `MOB-04`, `MOB-05`, `MOB-06` | **11 SP** | Pendiente |
 | **Cierre v1.0.0 — Deploy & QA** | `DEPLOY-01`, `DEPLOY-02` | **6 SP** | Pendiente |
-| **TOTAL PENDIENTE `v1.0.0`** | **7 HUs** | **27 SP** | |
+| **TOTAL `v1.0.0`** | **44 HUs** | **159 SP** | |

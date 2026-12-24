@@ -23,10 +23,29 @@ import { formatMoney } from '../../lib/currency';
 import { hapticFeedback } from '../../lib/haptics';
 import { BudgetModal } from './BudgetModal';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { GoalsView } from '../goals/GoalsView';
 
 type BudgetFilterTab = 'all' | 'exceeded' | 'warning' | 'ok' | 'unbudgeted';
 
-export const BudgetsView: React.FC = () => {
+interface BudgetsViewProps {
+  initialSection?: 'budgets' | 'goals';
+  onSectionChange?: (section: 'budgets' | 'goals') => void;
+}
+
+export const BudgetsView: React.FC<BudgetsViewProps> = ({
+  initialSection = 'budgets',
+  onSectionChange,
+}) => {
+  const [activeSection, setActiveSection] = useState<'budgets' | 'goals'>(initialSection);
+
+  useEffect(() => {
+    setActiveSection(initialSection);
+  }, [initialSection]);
+
+  const handleSectionChange = (section: 'budgets' | 'goals') => {
+    setActiveSection(section);
+    onSectionChange?.(section);
+  };
   const { budgets, fetchBudgets, upsertBudget, deleteBudget, isLoading, error } = useBudgetStore();
   const { categories, fetchCategories } = useTransactionStore();
   const { categoryExpenses, fetchCategoryExpenses } = useAnalyticsStore();
@@ -168,6 +187,36 @@ export const BudgetsView: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
+      {/* Section Switcher: Presupuestos Mensuales | Bolsillos y Metas */}
+      <div className="flex items-center gap-1 border-b border-border/40 pb-2">
+        <button
+          type="button"
+          onClick={() => handleSectionChange('budgets')}
+          className={`px-3 py-1.5 text-xs font-semibold border transition-colors ${
+            activeSection === 'budgets'
+              ? 'border-foreground/30 bg-muted/25 text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Presupuestos Mensuales
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSectionChange('goals')}
+          className={`px-3 py-1.5 text-xs font-semibold border transition-colors ${
+            activeSection === 'goals'
+              ? 'border-foreground/30 bg-muted/25 text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Bolsillos y Metas
+        </button>
+      </div>
+
+      {activeSection === 'goals' ? (
+        <GoalsView />
+      ) : (
+        <>
       {/* ----------------------------------------------------------------- */}
       {/* 1. Header with Month Selector & New Budget Button                 */}
       {/* ----------------------------------------------------------------- */}
@@ -609,6 +658,8 @@ export const BudgetsView: React.FC = () => {
         onConfirm={handleDeleteBudget}
         onClose={() => setBudgetToDelete(null)}
       />
+        </>
+      )}
     </div>
   );
 };

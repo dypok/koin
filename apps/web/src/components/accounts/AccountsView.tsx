@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Users, Edit2, Trash2, LogOut, Wallet, ShieldCheck, Share2, ArrowLeftRight, Coins } from 'lucide-react';
+import { Plus, Users, Edit2, Trash2, LogOut, Wallet, ShieldCheck, Share2, ArrowLeftRight, Coins, Scale } from 'lucide-react';
 import { AccountDTO, AccountType } from '@koin/shared';
 import { KoinIcon } from '../../lib/icons';
 import { useAccountStore } from '../../stores/accountStore';
@@ -7,6 +7,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { AccountModal } from './AccountModal';
 import { AccountShareModal } from './AccountShareModal';
+import { AccountSplitsModal } from './AccountSplitsModal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { formatMoney, convertMoney } from '../../lib/currency';
 
@@ -40,6 +41,8 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
 
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [accountToShare, setAccountToShare] = useState<AccountDTO | null>(null);
+  const [splitsModalOpen, setSplitsModalOpen] = useState(false);
+  const [accountForSplits, setAccountForSplits] = useState<AccountDTO | null>(null);
 
   // Confirm delete modal state
   const [accountToDelete, setAccountToDelete] = useState<AccountDTO | null>(null);
@@ -336,6 +339,20 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
 
                   {/* Actions */}
                   <div className="flex items-center gap-1.5">
+                    {/* Shared Expense Splits & Settlement Button */}
+                    {acc.isShared && (
+                      <button
+                        onClick={() => {
+                          setAccountForSplits(acc);
+                          setSplitsModalOpen(true);
+                        }}
+                        className="p-2 border border-border/40 hover:border-border text-muted-foreground hover:text-foreground transition-colors"
+                        title="División y liquidación de gastos"
+                      >
+                        <Scale className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
                     {/* Share / Members Button */}
                     <button
                       onClick={() => handleOpenShare(acc)}
@@ -396,6 +413,13 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
             fetchAccounts(activeProfile.id);
           }
         }}
+      />
+
+      {/* Shared Account Splits & Settlement Modal (COLLAB-01) */}
+      <AccountSplitsModal
+        isOpen={splitsModalOpen}
+        onClose={() => setSplitsModalOpen(false)}
+        account={accountForSplits}
       />
 
       {/* Confirm Modal: Delete Account */}
