@@ -72,7 +72,7 @@ Incorpora un modelo de **perfiles independientes estilo streaming** (similar a N
 │   │   ├── cmd/api/        # Punto de entrada principal (main.go)
 │   │   └── internal/       # Módulos: auth, profiles, accounts, transactions, recurring...
 │   └── web/                # SPA React 19 + Vite + Tailwind CSS + Lucide Icons
-│       ├── public/         # Logo SVG oficial de 12 monedas 3D y favicon
+│       ├── public/         # Logo SVG oficial K-Prism y favicon
 │       └── src/            # Componentes, vistas, stores de Zustand y temas dinámicos
 ├── packages/
 │   └── shared/             # Contratos DTO Zod, interfaces TypeScript y constantes compartidas
