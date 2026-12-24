@@ -1,0 +1,132 @@
+name: CI — Validate, Test & Build
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      - 'feat/**'
+      - 'fix/**'
+      - 'chore/**'
+  pull_request:
+    branches:
+      - develop
+      - main
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (@koin/shared & @koin/web)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build @koin/shared
+        run: pnpm --filter @koin/shared build
+
+      - name: Typecheck @koin/shared & @koin/web
+        run: |
+          pnpm --filter @koin/shared check-types
+          pnpm --filter @koin/web check-types
+
+      - name: Lint @koin/shared & @koin/web
+        run: |
+          pnpm --filter @koin/shared lint
+          pnpm --filter @koin/web lint
+
+      - name: Build @koin/web production bundle
+        run: pnpm --filter @koin/web build
+
+  backend:
+    name: Backend (Go API & PostgreSQL 16)
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: auto
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: koin_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d koin_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+
+      - name: Validate PostgreSQL schema (01-init.sql)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          psql -h localhost -p 5432 -U postgres -d koin_test -v ON_ERROR_STOP=1 -f docker/postgres/01-init.sql
+
+      - name: Download Go modules
+        working-directory: apps/server
+        run: go mod download
+
+      - name: Run go vet
+        working-directory: apps/server
+        run: go vet ./...
+
+      - name: Run Go unit tests with race detector
+        working-directory: apps/server
+        run: go test -race -v ./...
+
+      - name: Build Go API binary
+        working-directory: apps/server
+        run: CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/api ./cmd/api
+
+  docker:
+    name: Docker Multi-stage Build
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build unified image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          tags: koin-unified:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
