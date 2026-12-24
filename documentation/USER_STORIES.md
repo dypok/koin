@@ -870,22 +870,22 @@ Antes de mover cualquier Story a "Done" en Jira, se deben cumplir TODOS estos pu
 ---
 
 ## ⚫ EPIC 10 — Móvil nativo avanzado y offline-first
-`v1.0.0 · Pendiente`
+`v1.0.0 · Completada`
 
 ### MOB-04 — Biometría Nativa Android (Huella / Rostro)
-**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Pendiente
-- [ ] [FRONTEND] Integrar plugin biométrico conectado a la columna `use_biometrics` en `koin_auth.profiles`
-- [ ] [FRONTEND] Fallback automático a PIN si el dispositivo no soporta biometría o falla
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [FRONTEND] Helper biométrico WebAuthn/plataforma conectado a `use_biometrics` en `koin_auth.profiles`
+- [x] [FRONTEND] Fallback automático a PIN si el dispositivo no soporta biometría o falla
 
 ### MOB-05 — Modo Offline-First con Cola de Sincronización
-**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
-- [ ] [BD/BACKEND] Campo `client_tx_id` idempotente en `koin_finance.transactions`
-- [ ] [FRONTEND] Cola local (`IndexedDB` / Capacitor) con reintento automático y estado de sincronización
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [BD/BACKEND] Campo `client_tx_id` idempotente en `koin_finance.transactions` con índice único parcial
+- [x] [FRONTEND] Cola local persistente con reintento automático y banner de estado `OfflineSyncBanner`
 
-### MOB-06 — App Shortcuts, Quick Tile y Lector Local de Notificaciones
-**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Pendiente
-- [ ] [ANDROID] App Shortcut / Quick Tile abriendo directo `QuickEntryPad`
-- [ ] [ANDROID] Lector local opcional de notificaciones bancarias para pre-llenar monto y comercio
+### MOB-06 — App Shortcuts, Deep-Link y Lector Local de Notificaciones
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Implementada
+- [x] [ANDROID] App Shortcuts nativos (`shortcuts.xml`) e intent-filter `koin://quick-entry` abriendo directo `QuickTransactionModal`
+- [x] [FRONTEND] Lector 100% local de alertas bancarias en español para pre-llenar monto, cuenta y nota
 
 ---
 

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Lock, X, Delete, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Lock, X, Delete, ArrowRight, ShieldAlert, Fingerprint } from 'lucide-react';
 import { ProfileDTO } from '@koin/shared';
 import { apiRequest } from '../../lib/api';
 import { KoinIcon } from '../../lib/icons';
 import { getProfileAvatarStyle } from '../../lib/theme';
 import { ModalPortal } from '../common/ModalPortal';
 import { hapticFeedback } from '../../lib/haptics';
+import { hasEnrolledBiometric, verifyBiometric } from '../../lib/biometrics';
 
 interface ProfilePinModalProps {
   isOpen: boolean;
@@ -231,6 +232,30 @@ export const ProfilePinModal: React.FC<ProfilePinModalProps> = ({
             <p className="text-[11px] text-destructive font-medium mt-1 leading-tight">
               {errorMsg}
             </p>
+          )}
+
+          {!isLocked && profile.useBiometrics && hasEnrolledBiometric(profile.id) && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true);
+                setErrorMsg(null);
+                const ok = await verifyBiometric(profile.id);
+                setLoading(false);
+                if (ok) {
+                  hapticFeedback.success();
+                  setPin('');
+                  onSuccess();
+                } else {
+                  setErrorMsg('No se pudo validar biometría. Ingresa tu PIN.');
+                }
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 border border-primary/40 text-primary text-[11px] font-semibold hover:bg-primary/10 transition-colors"
+            >
+              <Fingerprint className="w-3.5 h-3.5" />
+              <span>Usar huella / rostro</span>
+            </button>
           )}
         </div>
 

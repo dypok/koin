@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Shield, ShieldAlert, ShieldCheck, Lock, Unlock, KeyRound, Check } from 'lucide-react';
+import { Shield, ShieldAlert, ShieldCheck, Lock, Unlock, KeyRound, Check, Fingerprint } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { apiRequest } from '../../lib/api';
+import { isBiometricsAvailable, enrollBiometric, clearBiometricEnrollment } from '../../lib/biometrics';
 import { ProfilePinModal } from './ProfilePinModal';
 import { ConfirmModal } from '../common/ConfirmModal';
 
@@ -11,11 +12,47 @@ export const SecuritySettingsView: React.FC = () => {
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [loading, setLoading] = useState(false);
+  const [bioLoading, setBioLoading] = useState(false);
+  const [bioAvailable, setBioAvailable] = useState<boolean | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [showRemovePinModal, setShowRemovePinModal] = useState(false);
   const [isRemovingPin, setIsRemovingPin] = useState(false);
+
+  React.useEffect(() => {
+    isBiometricsAvailable().then(setBioAvailable);
+  }, []);
+
+  const handleToggleBiometrics = async () => {
+    if (!activeProfile) return;
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setBioLoading(true);
+    try {
+      const nextValue = !activeProfile.useBiometrics;
+      if (nextValue) {
+        const enrolled = await enrollBiometric(activeProfile.id, activeProfile.name);
+        if (!enrolled) {
+          setErrorMsg('Este dispositivo no completó el registro biométrico. Puedes seguir usando tu PIN normalmente.');
+          setBioLoading(false);
+          return;
+        }
+      } else {
+        clearBiometricEnrollment(activeProfile.id);
+      }
+      await updateProfile(activeProfile.id, { useBiometrics: nextValue });
+      setSuccessMsg(
+        nextValue
+          ? 'Desbloqueo biométrico activado para este perfil.'
+          : 'Desbloqueo biométrico desactivado.'
+      );
+    } catch (err: any) {
+      setErrorMsg(err.message || 'No se pudo actualizar la configuración biométrica.');
+    } finally {
+      setBioLoading(false);
+    }
+  };
 
   if (!activeProfile) {
     return (
@@ -222,6 +259,43 @@ export const SecuritySettingsView: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {/* Biometric Unlock Toggle (MOB-04) */}
+      {activeProfile.hasPin && (
+        <div className="border border-border/40 p-5 bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 border border-border/60 flex items-center justify-center shrink-0">
+              <Fingerprint className="w-4 h-4 text-primary" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Desbloqueo Biométrico (Huella / Rostro)
+              </h3>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {bioAvailable === false
+                  ? 'No detectado en este navegador/dispositivo; el PIN sigue disponible como respaldo.'
+                  : 'Usa la biometría del dispositivo para desbloquear tu perfil más rápido. Siempre puedes usar tu PIN.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={bioLoading || (bioAvailable === false && !activeProfile.useBiometrics)}
+            onClick={handleToggleBiometrics}
+            className={`px-3.5 py-1.5 border text-xs font-semibold shrink-0 transition-colors disabled:opacity-40 ${
+              activeProfile.useBiometrics
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                : 'border-border text-foreground hover:bg-muted/30'
+            }`}
+          >
+            {bioLoading
+              ? 'Procesando...'
+              : activeProfile.useBiometrics
+                ? 'Activo (Desactivar)'
+                : 'Activar biometría'}
+          </button>
+        </div>
+      )}
 
       {/* Security Specifications Cardless Box */}
       <div className="border border-border/40 p-5 bg-muted/5 space-y-3">

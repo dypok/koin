@@ -4,4 +4,8 @@
     <string name="title_activity_main">Koin</string>
     <string name="package_name">com.koin.finance</string>
     <string name="custom_url_scheme">com.koin.finance</string>
+    <string name="shortcut_expense_short">Gasto</string>
+    <string name="shortcut_expense_long">Registrar nuevo gasto</string>
+    <string name="shortcut_income_short">Ingreso</string>
+    <string name="shortcut_income_long">Registrar nuevo ingreso</string>
 </resources>

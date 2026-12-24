@@ -114,6 +114,15 @@ func (s *Service) Create(ctx context.Context, profileID uuid.UUID, req models.Cr
 		tags = []string{}
 	}
 
+	var clientTxID *string
+	if req.ClientTxID != nil && strings.TrimSpace(*req.ClientTxID) != "" {
+		cleanID := strings.TrimSpace(*req.ClientTxID)
+		if len(cleanID) > 64 {
+			cleanID = cleanID[:64]
+		}
+		clientTxID = &cleanID
+	}
+
 	tx := &models.Transaction{
 		ProfileID:          profileID,
 		AccountID:          req.AccountID,
@@ -129,6 +138,7 @@ func (s *Service) Create(ctx context.Context, profileID uuid.UUID, req models.Cr
 		Note:               req.Note,
 		Tags:               tags,
 		IsRecurring:        req.IsRecurring,
+		ClientTxID:         clientTxID,
 	}
 
 	return s.repo.Create(ctx, tx)

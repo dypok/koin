@@ -26,6 +26,7 @@ import { QuickEntryPad } from './QuickEntryPad';
 import { formatMoney } from '../../lib/currency';
 import { CurrencyInput } from '../common/CurrencyInput';
 import { hapticFeedback } from '../../lib/haptics';
+import { parseBankNotification } from '../../lib/notificationParser';
 
 interface QuickTransactionModalProps {
   isOpen: boolean;
@@ -74,6 +75,9 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
   const [showRecurringSelector, setShowRecurringSelector] = useState(false);
   const [selectedRecurringRuleId, setSelectedRecurringRuleId] = useState<string | null>(null);
   const [createAsRecurring, setCreateAsRecurring] = useState(false);
+  const [showAlertParser, setShowAlertParser] = useState(false);
+  const [alertText, setAlertText] = useState('');
+  const [alertFeedback, setAlertFeedback] = useState<string | null>(null);
   const [showKeypad, setShowKeypad] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true
   );
@@ -635,6 +639,63 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
                 Digita un importe mayor a cero antes de seleccionar la categoría
               </p>
             )}
+
+            {/* MOB-06: Local Bank Notification Parser */}
+            <div className="pt-1 flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAlertParser((v) => !v);
+                  setAlertFeedback(null);
+                }}
+                className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2"
+              >
+                {showAlertParser ? 'Ocultar lector de alerta bancaria' : 'Pegar alerta bancaria (local)'}
+              </button>
+              {showAlertParser && (
+                <div className="w-full mt-2 p-2.5 border border-border/60 bg-muted/10 text-left space-y-2">
+                  <textarea
+                    rows={2}
+                    value={alertText}
+                    onChange={(e) => setAlertText(e.target.value)}
+                    placeholder="Ej: Bancolombia: Compraste $45.000 en EXITO con tu T.Cred..."
+                    className="w-full bg-background border border-border px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-primary resize-none"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-muted-foreground">
+                      {alertFeedback || 'Se procesa localmente en tu dispositivo.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const parsed = parseBankNotification(alertText);
+                        if (!parsed) {
+                          setAlertFeedback('No se detectó un monto válido en el texto.');
+                          return;
+                        }
+                        setMode(parsed.type);
+                        setAmount(parsed.amount);
+                        setNote(parsed.note);
+                        setAmountError(false);
+                        if (parsed.institutionHint) {
+                          const found = accounts.find((a) => {
+                            const hay = `${a.name} ${a.institutionName || ''}`.toLowerCase();
+                            return hay.includes(parsed.institutionHint!);
+                          });
+                          if (found) setSelectedAccountId(found.id);
+                        }
+                        setAlertFeedback(`Listo: ${parsed.amount} (${parsed.type === 'income' ? 'Ingreso' : 'Gasto'})`);
+                        setShowAlertParser(false);
+                        setAlertText('');
+                      }}
+                      className="px-2.5 py-1 bg-primary text-primary-foreground text-[11px] font-semibold shrink-0"
+                    >
+                      Autocompletar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Non-blocking overdraft warning for non-credit accounts (UX-02) */}
             {mode === 'expense' &&

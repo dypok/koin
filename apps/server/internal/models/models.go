@@ -244,6 +244,7 @@ type Transaction struct {
 	Note               *string          `json:"note,omitempty"`
 	Tags               []string         `json:"tags"`
 	IsRecurring        bool             `json:"isRecurring"`
+	ClientTxID         *string          `json:"clientTxId,omitempty"`
 	RecurringRuleID    *uuid.UUID       `json:"recurringRuleId,omitempty"`
 	InstallmentNumber  *int             `json:"installmentNumber,omitempty"`
 	PrincipalPortion   *decimal.Decimal `json:"principalPortion,omitempty"`
@@ -297,6 +298,7 @@ type CreateTransactionRequest struct {
 	Note               *string          `json:"note,omitempty"`
 	Tags               []string         `json:"tags,omitempty"`
 	IsRecurring        bool             `json:"isRecurring"`
+	ClientTxID         *string          `json:"clientTxId,omitempty"`
 }
 
 type UpdateTransactionRequest struct {

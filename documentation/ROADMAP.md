@@ -22,7 +22,7 @@ flowchart LR
 
 ---
 
-## 1. Completado en `v1.0.0` (39 HUs — 142 SP)
+## 1. Completado en `v1.0.0` (42 HUs — 153 SP)
 
 ### Épicas Base (Épicas 1–7 — 27 / 29 HUs, 92 / 98 SP)
 - [x] **Epic 1 — Monorepo y DevOps** (`SETUP-01`, `SETUP-02`, `SETUP-03`) — 9 SP
@@ -50,7 +50,7 @@ flowchart LR
 
 ---
 
-## 2. Pendiente para Cerrar `v1.0.0` (5 HUs — 17 SP)
+## 2. Pendiente para Cerrar `v1.0.0` (2 HUs — 6 SP)
 
 ### A. Epic 11 — Inducción (Onboarding), Pulido Visual y UX Diaria (9 SP) *(Implementada)*
 - [x] **`ONB-01` (3 SP) — Tutorial Interactivo de Inducción Post-Registro:**
@@ -68,10 +68,10 @@ flowchart LR
 - [x] **`BOT-03` (5 SP) — Uso Completo de la App en el Bot y Alertas Proactivas:**
   - Consultas `/saldos`, `/resumen`, `/presupuestos`, `/metas`, `/proximos`, `/perfil`, alertas automáticas de presupuesto 80%/100% y recordatorios de compromisos/cuotas.
 
-### C. Epic 10 — Móvil Nativo Avanzado y Offline-First (11 SP)
-- [ ] **`MOB-04` (3 SP) — Biometría Nativa Android:** huella/rostro conectada a `use_biometrics` en `koin_auth.profiles`.
-- [ ] **`MOB-05` (5 SP) — Modo Offline-First con Cola de Sincronización:** cola local (`IndexedDB`/Capacitor) e idempotencia (`client_tx_id`) en Go.
-- [ ] **`MOB-06` (3 SP) — App Shortcuts, Quick Tile y Lector Local de Notificaciones:** acceso directo a `QuickEntryPad` y detección local opcional de compras.
+### C. Epic 10 — Móvil Nativo Avanzado y Offline-First (11 SP) *(Implementada)*
+- [x] **`MOB-04` (3 SP) — Biometría Nativa Android:** huella/rostro conectada a `use_biometrics` en `koin_auth.profiles` con respaldo automático a PIN.
+- [x] **`MOB-05` (5 SP) — Modo Offline-First con Cola de Sincronización:** cola local persistente, banner de estado e idempotencia (`client_tx_id`) en Go/PostgreSQL.
+- [x] **`MOB-06` (3 SP) — App Shortcuts, Deep-Link y Lector Local de Notificaciones:** accesos directos Android (`shortcuts.xml`) a `QuickTransactionModal` y parser local de alertas bancarias.
 
 ### D. Higiene Técnica, Despliegue y QA (`DEPLOY-01`, `DEPLOY-02` — 6 SP)
 - [ ] **Alineación de versiones a `1.0.0`:** sincronizar `package.json`, `apps/server/package.json`, `apps/web/package.json`, `packages/shared/package.json` y `README.md`.
@@ -89,6 +89,6 @@ flowchart LR
 | **Epics 1–9 + FX-01** | 33 HUs | **118 SP** | Listo |
 | **Epic 11 — Onboarding & Pulido QA** | `ONB-01`, `UX-01`, `UX-02` | **9 SP** | Listo |
 | **Epic 12 — Bot WhatsApp / Telegram** | `BOT-01`, `BOT-02`, `BOT-03` | **15 SP** | Listo |
-| **Epic 10 — Móvil Avanzado y Offline** | `MOB-04`, `MOB-05`, `MOB-06` | **11 SP** | Pendiente |
+| **Epic 10 — Móvil Avanzado y Offline** | `MOB-04`, `MOB-05`, `MOB-06` | **11 SP** | Listo |
 | **Cierre v1.0.0 — Deploy & QA** | `DEPLOY-01`, `DEPLOY-02` | **6 SP** | Pendiente |
 | **TOTAL `v1.0.0`** | **44 HUs** | **159 SP** | |
