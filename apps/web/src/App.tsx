@@ -29,6 +29,7 @@ import { UndoToast } from './components/transactions/UndoToast';
 import { BudgetsView } from './components/budgets/BudgetsView';
 import { HomeDashboardView } from './components/home/HomeDashboardView';
 import { OnboardingTourModal } from './components/onboarding/OnboardingTourModal';
+import { OfflineSyncBanner } from './components/common/OfflineSyncBanner';
 import { getProfileAvatarStyle } from './lib/theme';
 import { hapticFeedback } from './lib/haptics';
 
@@ -324,6 +325,45 @@ export default function App() {
       }
     }
   }, [isAuthenticated, activeProfile?.id]);
+
+  // MOB-06: Handle App Shortcut / deep link (?quick=expense|income or koin://quick-entry?type=...)
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === 'undefined') return;
+    const openFromUrl = (urlStr: string) => {
+      try {
+        const parsed = new URL(urlStr, window.location.origin);
+        const typeParam = (
+          parsed.searchParams.get('quick') ||
+          (parsed.host === 'quick-entry' ? parsed.searchParams.get('type') : null) ||
+          ''
+        ).toLowerCase();
+        if (typeParam === 'expense' || typeParam === 'income' || typeParam === 'transfer') {
+          setQuickTxConfig({ type: typeParam });
+          setIsQuickTxModalOpen(true);
+        }
+      } catch {
+        // ignore malformed deep link
+      }
+    };
+
+    openFromUrl(window.location.href);
+
+    let urlHandle: any = null;
+    if (Capacitor.isNativePlatform()) {
+      import('@capacitor/app').then(({ App: CapApp }) => {
+        CapApp.addListener('appUrlOpen', ({ url }) => {
+          openFromUrl(url);
+        }).then((handle) => {
+          urlHandle = handle;
+        });
+      });
+    }
+    return () => {
+      if (urlHandle && typeof urlHandle.remove === 'function') {
+        urlHandle.remove();
+      }
+    };
+  }, [isAuthenticated]);
 
   const profile = activeProfile || (profiles && profiles.length > 0 ? profiles[0] : null);
 
@@ -709,6 +749,9 @@ export default function App() {
           onOpenManageProfiles={() => handleGoToSettings('profiles')}
           onRequestPin={(p) => setPinModalProfile(p)}
         />
+
+        {/* MOB-05: Offline-First Sync Banner */}
+        <OfflineSyncBanner />
 
         {/* Desktop Top Header Bar (Retractable on scroll) */}
         <header

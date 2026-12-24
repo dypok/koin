@@ -136,11 +136,15 @@ func (db *DB) EnsureMigrations(ctx context.Context) error {
 			created_at timestamp with time zone DEFAULT now() NOT NULL
 		);
 		CREATE INDEX IF NOT EXISTS idx_bot_pending_link ON koin_auth.bot_pending_actions (bot_link_id, expires_at);
+
+		-- Epic 10: Offline-First Idempotency (MOB-05)
+		ALTER TABLE koin_finance.transactions ADD COLUMN IF NOT EXISTS client_tx_id varchar(64);
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_profile_client_tx ON koin_finance.transactions (profile_id, client_tx_id) WHERE client_tx_id IS NOT NULL;
 	`
 	if _, err := db.Pool.Exec(ctx, ddl); err != nil {
 		return err
 	}
-	log.Println("[Koin Database] Incremental schema migrations verified (Epic 9 + Epic 12 ready)")
+	log.Println("[Koin Database] Incremental schema migrations verified (Epic 9 + Epic 12 + Epic 10 ready)")
 	return nil
 }
 

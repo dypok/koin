@@ -239,7 +239,20 @@ func syncAccountBalance(ctx context.Context, tx pgx.Tx, accountID uuid.UUID) err
 }
 
 // Create records an income or expense atomically and updates account balance.
+// When ClientTxID is set, duplicate retries return the existing transaction idempotently (MOB-05).
 func (r *Repository) Create(ctx context.Context, t *models.Transaction) (*models.Transaction, error) {
+	if t.ClientTxID != nil && *t.ClientTxID != "" {
+		var existingID uuid.UUID
+		err := r.pool.QueryRow(ctx, `
+			SELECT id FROM koin_finance.transactions
+			WHERE profile_id = $1 AND client_tx_id = $2
+			LIMIT 1
+		`, t.ProfileID, *t.ClientTxID).Scan(&existingID)
+		if err == nil {
+			return r.GetByID(ctx, existingID, t.ProfileID)
+		}
+	}
+
 	dbTx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("error beginning transaction: %w", err)
@@ -252,9 +265,9 @@ func (r *Repository) Create(ctx context.Context, t *models.Transaction) (*models
 		INSERT INTO koin_finance.transactions (
 			profile_id, account_id, to_account_id, category_id,
 			type, amount, to_amount, currency, exchange_rate_to_base, base_amount,
-			date, note, tags, is_recurring
+			date, note, tags, is_recurring, client_tx_id
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 		RETURNING id, created_at, updated_at
 	`
 
@@ -273,6 +286,7 @@ func (r *Repository) Create(ctx context.Context, t *models.Transaction) (*models
 		t.Note,
 		t.Tags,
 		t.IsRecurring,
+		t.ClientTxID,
 	).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("error inserting transaction: %w", err)

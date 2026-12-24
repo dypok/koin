@@ -9,8 +9,10 @@ import {
   UpdateCategoryInput,
 } from '@koin/shared';
 import { apiRequest } from '../lib/api';
+import { generateClientTxId } from '../lib/offlineQueue';
 import { useAccountStore } from './accountStore';
 import { useBudgetStore } from './budgetStore';
+import { useOfflineStore } from './offlineStore';
 
 export interface RecentToastInfo {
   id: string;
@@ -242,12 +244,62 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   createTransaction: async (data: CreateTransactionInput, profileId?: string) => {
     set({ error: null });
     const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
+    const clientTxId = (data as any).clientTxId || generateClientTxId();
+    const payload = { ...data, clientTxId };
 
-    const res = await apiRequest<any>('/transactions', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(data),
-    });
+    const enqueueLocally = (): TransactionDTO => {
+      useOfflineStore.getState().enqueue({
+        clientTxId,
+        profileId,
+        data: payload,
+        createdAt: new Date().toISOString(),
+        attempts: 0,
+      });
+      const acc = useAccountStore.getState().accounts.find((a) => a.id === data.accountId);
+      const cat = get().categories.find((c) => c.id === data.categoryId);
+      const optimisticTx: TransactionDTO = {
+        id: clientTxId,
+        profileId: profileId || '',
+        accountId: data.accountId,
+        categoryId: data.categoryId,
+        type: data.type,
+        amount: String(data.amount),
+        currency: data.currency || acc?.currency || 'USD',
+        exchangeRateToBase: '1',
+        baseAmount: String(data.amount),
+        date: data.date || new Date().toISOString().split('T')[0],
+        note: data.note ? `${data.note} (Pendiente sync)` : 'Pendiente de sincronización',
+        tags: [...(data.tags || []), 'offline-pending'],
+        isRecurring: Boolean(data.isRecurring),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        accountName: acc?.name,
+        categoryName: cat?.name,
+      } as TransactionDTO;
+      set((state) => ({
+        transactions: [optimisticTx, ...state.transactions],
+        totalCount: state.totalCount + 1,
+      }));
+      return optimisticTx;
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return enqueueLocally();
+    }
+
+    let res: any;
+    try {
+      res = await apiRequest<any>('/transactions', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+    } catch (err: any) {
+      if (err instanceof TypeError || err?.message?.includes('Failed to fetch') || err?.message?.includes('NetworkError')) {
+        return enqueueLocally();
+      }
+      throw err;
+    }
 
     const newTx: TransactionDTO = res.data || res;
 

@@ -382,6 +382,12 @@ CREATE TABLE IF NOT EXISTS koin_auth.bot_pending_actions (
 CREATE INDEX IF NOT EXISTS idx_bot_pending_link ON koin_auth.bot_pending_actions (bot_link_id, expires_at);
 
 -- ==============================================================================
+-- EPIC 10: OFFLINE-FIRST IDEMPOTENCY (MOB-05)
+-- ==============================================================================
+ALTER TABLE koin_finance.transactions ADD COLUMN IF NOT EXISTS client_tx_id varchar(64);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_profile_client_tx ON koin_finance.transactions (profile_id, client_tx_id) WHERE client_tx_id IS NOT NULL;
+
+-- ==============================================================================
 -- SEED: koin_system.exchange_rates
 -- ==============================================================================
 INSERT INTO koin_system.exchange_rates (pair, from_currency, to_currency, rate) VALUES
