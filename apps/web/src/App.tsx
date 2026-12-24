@@ -46,7 +46,8 @@ type SettingsSubTab =
   | 'appearance'
   | 'security'
   | 'categories'
-  | 'data';
+  | 'data'
+  | 'bot';
 
 type BudgetsSubTab = 'budgets' | 'goals';
 
@@ -98,6 +99,9 @@ function parseRoute(pathname: string): {
     if (clean.includes('data') || clean.includes('export') || clean.includes('datos') || clean.includes('backup')) {
       return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'data', budgetsSubTab: 'budgets' };
     }
+    if (clean.includes('bot') || clean.includes('telegram') || clean.includes('whatsapp')) {
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'bot', budgetsSubTab: 'budgets' };
+    }
     if (clean.includes('appearance') || clean.includes('apariencia') || clean.includes('colores')) {
       return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'appearance', budgetsSubTab: 'budgets' };
     }
@@ -129,6 +133,7 @@ function getPathForState(
       if (settingsSubTab === 'currencies') return '/settings/currencies';
       if (settingsSubTab === 'categories') return '/settings/categories';
       if (settingsSubTab === 'data') return '/settings/data';
+      if (settingsSubTab === 'bot') return '/settings/bot';
       if (settingsSubTab === 'appearance') return '/settings/appearance';
       if (settingsSubTab === 'security') return '/settings/security';
       return '/settings/profiles';

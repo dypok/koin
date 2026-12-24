@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Palette, Shield, Tag, Download, Coins } from 'lucide-react';
+import { Users, Palette, Shield, Tag, Download, Coins, Bot } from 'lucide-react';
 import { ProfileStreamingView } from './ProfileStreamingView';
 import { CurrencySettingsView } from './CurrencySettingsView';
 import { AppearanceSettingsView } from './AppearanceSettingsView';
 import { SecuritySettingsView } from './SecuritySettingsView';
 import { CategoriesManagerView } from '../categories/CategoriesManagerView';
 import { DataExportView } from './DataExportView';
+import { BotSettingsView } from './BotSettingsView';
 
 export type SettingsSubTab =
   | 'profiles'
@@ -13,7 +14,8 @@ export type SettingsSubTab =
   | 'appearance'
   | 'security'
   | 'categories'
-  | 'data';
+  | 'data'
+  | 'bot';
 
 interface SettingsHubProps {
   initialSubTab?: SettingsSubTab;
@@ -114,6 +116,18 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({
           <Download className="w-3.5 h-3.5" />
           <span>Datos y Respaldo</span>
         </button>
+
+        <button
+          onClick={() => handleSubTabChange('bot')}
+          className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold transition-colors shrink-0 ${
+            subTab === 'bot'
+              ? 'bg-primary/10 text-primary border-b-2 border-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Bot className="w-3.5 h-3.5" />
+          <span>Bot</span>
+        </button>
       </div>
 
       {/* Render active subview */}
@@ -124,6 +138,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({
         {subTab === 'appearance' && <AppearanceSettingsView />}
         {subTab === 'security' && <SecuritySettingsView />}
         {subTab === 'data' && <DataExportView />}
+        {subTab === 'bot' && <BotSettingsView />}
       </div>
     </div>
   );

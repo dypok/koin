@@ -8,12 +8,22 @@ import (
 )
 
 type Config struct {
-	Port               string
-	DatabaseURL        string
-	JWTSecret          string
-	CORSAllowedOrigins []string
-	Environment        string
-	AppBaseURL         string
+	Port                  string
+	DatabaseURL           string
+	JWTSecret             string
+	CORSAllowedOrigins    []string
+	Environment           string
+	AppBaseURL            string
+	TelegramBotToken      string
+	TelegramWebhookSecret string
+	TelegramBotUsername   string
+	WhatsAppAccessToken   string
+	WhatsAppPhoneNumberID string
+	WhatsAppVerifyToken   string
+	WhatsAppAppSecret     string
+	STTAPIURL             string
+	STTAPIKey             string
+	STTModel              string
 }
 
 func Load() *Config {
@@ -59,12 +69,35 @@ func Load() *Config {
 		appBaseURL = "http://localhost:5173"
 	}
 
+	sttURL := os.Getenv("STT_API_URL")
+	if sttURL == "" {
+		sttURL = "https://api.openai.com/v1/audio/transcriptions"
+	}
+	sttKey := os.Getenv("STT_API_KEY")
+	if sttKey == "" {
+		sttKey = os.Getenv("OPENAI_API_KEY")
+	}
+	sttModel := os.Getenv("STT_MODEL")
+	if sttModel == "" {
+		sttModel = "whisper-1"
+	}
+
 	return &Config{
-		Port:               port,
-		DatabaseURL:        dbURL,
-		JWTSecret:          jwtSecret,
-		CORSAllowedOrigins: corsOrigins,
-		Environment:        env,
-		AppBaseURL:         appBaseURL,
+		Port:                  port,
+		DatabaseURL:           dbURL,
+		JWTSecret:             jwtSecret,
+		CORSAllowedOrigins:    corsOrigins,
+		Environment:           env,
+		AppBaseURL:            appBaseURL,
+		TelegramBotToken:      strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN")),
+		TelegramWebhookSecret: strings.TrimSpace(os.Getenv("TELEGRAM_WEBHOOK_SECRET")),
+		TelegramBotUsername:   strings.TrimPrefix(strings.TrimSpace(os.Getenv("TELEGRAM_BOT_USERNAME")), "@"),
+		WhatsAppAccessToken:   strings.TrimSpace(os.Getenv("WHATSAPP_ACCESS_TOKEN")),
+		WhatsAppPhoneNumberID: strings.TrimSpace(os.Getenv("WHATSAPP_PHONE_NUMBER_ID")),
+		WhatsAppVerifyToken:   strings.TrimSpace(os.Getenv("WHATSAPP_VERIFY_TOKEN")),
+		WhatsAppAppSecret:     strings.TrimSpace(os.Getenv("WHATSAPP_APP_SECRET")),
+		STTAPIURL:             strings.TrimSpace(sttURL),
+		STTAPIKey:             strings.TrimSpace(sttKey),
+		STTModel:              strings.TrimSpace(sttModel),
 	}
 }

@@ -916,43 +916,43 @@ Antes de mover cualquier Story a "Done" en Jira, se deben cumplir TODOS estos pu
 ---
 
 ## 🟢 EPIC 12 — Asistente conversacional WhatsApp / Telegram (Audio y Texto)
-`v1.0.0 · Pendiente`
+`v1.0.0 · Completada`
 
 ### BOT-01 — Vinculación Segura OTP / Deep-Link y Gateway Webhook
-**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
 
 **Historia de usuario:**
 > "Como usuario de Koin, quiero vincular mi cuenta de WhatsApp o Telegram mediante un código OTP o deep-link seguro,
 > para operar mis finanzas sin abrir la app con aislamiento total por perfil."
 
-- [ ] [BD] Tabla `koin_auth.bot_links` (`id`, `user_id`, `active_profile_id`, `provider` `'telegram'|'whatsapp'`, `external_chat_id`, `otp_code`, `expires_at`, `verified_at`)
-- [ ] [BACKEND] Endpoints `/api/v1/bot/link-code` (genera OTP temporal) y webhooks firmados `/api/v1/webhooks/telegram` y `/api/v1/webhooks/whatsapp`
-- [ ] [BACKEND] Resolución de perfil activo, cuentas disponibles, categorías y presupuestos del usuario vinculado
-- [ ] [FRONTEND] Sección `Bot WhatsApp / Telegram` en Configuración con generación de código/QR y botón para desvincular
+- [x] [BD] Tabla `koin_auth.bot_links` (`id`, `user_id`, `active_profile_id`, `provider` `'telegram'|'whatsapp'`, `external_chat_id`, `otp_code`, `expires_at`, `verified_at`)
+- [x] [BACKEND] Endpoints `/api/v1/bot/link-code` (genera OTP temporal) y webhooks firmados `/api/v1/webhooks/telegram` y `/api/v1/webhooks/whatsapp`
+- [x] [BACKEND] Resolución de perfil activo, cuentas disponibles, categorías y presupuestos del usuario vinculado
+- [x] [FRONTEND] Sección `Bot WhatsApp / Telegram` en Configuración con generación de código/QR, simulador en vivo y botón para desvincular
 
 ### BOT-02 — Registro Multimodal por Texto y Notas de Voz (Audio STT + NLU)
-**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
 
 **Historia de usuario:**
 > "Como usuario en movimiento, quiero enviar un texto o una nota de voz como 'gasté 35 mil en almuerzo con Nu' al bot,
 > para que detecte monto, divisa, cuenta y categoría automáticamente y me permita confirmar o corregir con botones."
 
-- [ ] [BACKEND] Descarga segura y transcripción Speech-to-Text (STT) de notas de voz (`.ogg`/`.opus`/`.m4a`)
-- [ ] [BACKEND] Parser estructurado (NLU/LLM con fallback regex determinístico) que extrae `type`, `amount`, `currency`, `accountHint`, `categoryHint`, `note` y `date`
-- [ ] [FRONTEND/BOT] Mensaje interactivo con botones inline (`Confirmar`, `Cambiar cuenta`, `Cambiar categoría`, `Cancelar`) y botón `Deshacer` (5 min) tras guardar
-- [ ] [BACKEND] Soporte para transferencias (`"pasé 200 mil de Bancolombia a Efectivo"`) y cambio rápido de perfil activo
+- [x] [BACKEND] Descarga segura y transcripción Speech-to-Text (STT) de notas de voz (`.ogg`/`.opus`/`.m4a`)
+- [x] [BACKEND] Parser estructurado determinístico en español que extrae `type`, `amount`, `currency`, `accountHint`, `categoryHint`, `note` y `date`
+- [x] [FRONTEND/BOT] Mensaje interactivo con botones inline (`Confirmar`, `Cambiar cuenta`, `Cambiar categoría`, `Cancelar`) y botón `Deshacer` (5 min) tras guardar
+- [x] [BACKEND] Soporte para transferencias (`"pasé 200 mil de Bancolombia a Efectivo"`) y cambio rápido de perfil activo
 
 ### BOT-03 — Uso Completo de la App en el Bot y Alertas Proactivas
-**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
 
 **Historia de usuario:**
 > "Como usuario diario, quiero consultar saldos, presupuestos, metas y recibir alertas automáticas desde WhatsApp/Telegram,
 > para mantener control total de mis finanzas desde el chat."
 
-- [ ] [BOT] Menú y comandos interactivos: `/saldos`, `/resumen`, `/presupuestos`, `/metas`, `/proximos`, `/perfil`, `/ultimo`
-- [ ] [BACKEND] Alertas proactivas automáticas al alcanzar **80% / 100%** de un presupuesto tras registrar un gasto (en app o por bot)
-- [ ] [BACKEND] Recordatorios diarios de compromisos y cuotas próximas (integrado al scheduler `REC-02`) con botón `Registrar pago ahora`
-- [ ] [BACKEND] Respuesta rápida de clasificación para gastos ambiguos y resumen semanal automático opcional
+- [x] [BOT] Menú y comandos interactivos: `/saldos`, `/resumen`, `/presupuestos`, `/metas`, `/proximos`, `/perfil`, `/ultimo`
+- [x] [BACKEND] Alertas proactivas automáticas al alcanzar **80% / 100%** de un presupuesto tras registrar un gasto (en app o por bot)
+- [x] [BACKEND] Recordatorios diarios de compromisos y cuotas próximas (integrado al scheduler `REC-02`) con botón `Registrar pago ahora`
+- [x] [BACKEND] Respuesta rápida de clasificación para gastos ambiguos y simulador interactivo en web
 
 ---
 

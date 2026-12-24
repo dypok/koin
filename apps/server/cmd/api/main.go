@@ -18,6 +18,7 @@ import (
 	"koin/server/internal/accounts"
 	"koin/server/internal/analytics"
 	"koin/server/internal/auth"
+	"koin/server/internal/bot"
 	"koin/server/internal/budgets"
 	"koin/server/internal/categories"
 	"koin/server/internal/config"
@@ -106,6 +107,30 @@ func main() {
 	splitHandler := splits.NewHandler(splitService, db.Pool, func(r *http.Request) *auth.JWTClaims {
 		return middleware.GetUserClaims(r.Context())
 	})
+
+	// Messaging Bot (Epic 12: Telegram & WhatsApp)
+	botRepo := bot.NewRepository(db.Pool)
+	tgClient := bot.NewTelegramClient(cfg.TelegramBotToken, cfg.TelegramWebhookSecret, cfg.TelegramBotUsername)
+	waClient := bot.NewWhatsAppClient(cfg.WhatsAppAccessToken, cfg.WhatsAppPhoneNumberID, cfg.WhatsAppVerifyToken, cfg.WhatsAppAppSecret)
+	sttClient := bot.NewSTTClient(cfg.STTAPIURL, cfg.STTAPIKey, cfg.STTModel)
+	botService := bot.NewService(
+		botRepo,
+		profileService,
+		accountService,
+		categoryService,
+		transactionService,
+		budgetService,
+		goalService,
+		recurringService,
+		analyticsService,
+		tgClient,
+		waClient,
+		sttClient,
+	)
+	botHandler := bot.NewHandler(botService, db.Pool, func(r *http.Request) *auth.JWTClaims {
+		return middleware.GetUserClaims(r.Context())
+	})
+	transactionHandler.SetOnExpenseCreated(botService.NotifyBudgetThresholds)
 
 	exportHandler := export.NewHandler(
 		db.Pool,
@@ -302,6 +327,24 @@ func main() {
 		r.Post("/settle", splitHandler.Settle)
 	})
 
+	// Messaging Bot Management & Interactive Simulator (BOT-01..03)
+	r.Route("/api/v1/bot", func(r chi.Router) {
+		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
+		r.Get("/status", botHandler.Status)
+		r.Post("/link-code", botHandler.CreateLinkCode)
+		r.Get("/links", botHandler.ListLinks)
+		r.Patch("/links/{id}", botHandler.UpdateLink)
+		r.Delete("/links/{id}", botHandler.Unlink)
+		r.Post("/simulate", botHandler.Simulate)
+	})
+
+	// Public Messaging Webhooks (Telegram & WhatsApp Cloud API)
+	r.Route("/api/v1/webhooks", func(r chi.Router) {
+		r.Post("/telegram", botHandler.TelegramWebhook)
+		r.Get("/whatsapp", botHandler.WhatsAppVerifyWebhook)
+		r.Post("/whatsapp", botHandler.WhatsAppWebhook)
+	})
+
 	// Frontend SPA Serving & Fallback
 	webDistPaths := []string{
 		"/app/web/dist",
@@ -423,6 +466,27 @@ func main() {
 				return
 			case <-ticker.C:
 				processDueOnce()
+			}
+		}
+	}()
+
+	// Background bot upcoming commitments reminder worker (BOT-03)
+	go func() {
+		ticker := time.NewTicker(24 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-fxCtx.Done():
+				return
+			case <-ticker.C:
+				ctx, cancel := context.WithTimeout(fxCtx, 30*time.Second)
+				sent, err := botService.SendUpcomingReminders(ctx)
+				cancel()
+				if err != nil {
+					log.Printf("[Koin Bot] Warning: reminder push failed: %v", err)
+				} else if sent > 0 {
+					log.Printf("[Koin Bot] Sent %d upcoming commitment reminders", sent)
+				}
 			}
 		}
 	}()

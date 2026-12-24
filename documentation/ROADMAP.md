@@ -22,7 +22,7 @@ flowchart LR
 
 ---
 
-## 1. Completado en `v1.0.0` (36 HUs — 127 SP)
+## 1. Completado en `v1.0.0` (39 HUs — 142 SP)
 
 ### Épicas Base (Épicas 1–7 — 27 / 29 HUs, 92 / 98 SP)
 - [x] **Epic 1 — Monorepo y DevOps** (`SETUP-01`, `SETUP-02`, `SETUP-03`) — 9 SP
@@ -50,7 +50,7 @@ flowchart LR
 
 ---
 
-## 2. Pendiente para Cerrar `v1.0.0` (8 HUs — 32 SP)
+## 2. Pendiente para Cerrar `v1.0.0` (5 HUs — 17 SP)
 
 ### A. Epic 11 — Inducción (Onboarding), Pulido Visual y UX Diaria (9 SP) *(Implementada)*
 - [x] **`ONB-01` (3 SP) — Tutorial Interactivo de Inducción Post-Registro:**
@@ -60,12 +60,12 @@ flowchart LR
 - [x] **`UX-02` (3 SP) — Mejoras de Uso Diario:**
   - Edición de movimientos, búsqueda por categoría/cuenta, alerta de sobregiro en efectivo/débito, tasa redondeada con tooltip, aclaración de conversión inactiva, flujo de pago de tarjeta de crédito y cierre por `Escape`.
 
-### B. Epic 12 — Asistente Conversacional WhatsApp / Telegram (15 SP)
-- [ ] **`BOT-01` (5 SP) — Vinculación Segura OTP / Deep-Link y Gateway Webhook:**
+### B. Epic 12 — Asistente Conversacional WhatsApp / Telegram (15 SP) *(Implementada)*
+- [x] **`BOT-01` (5 SP) — Vinculación Segura OTP / Deep-Link y Gateway Webhook:**
   - Tabla `koin_auth.bot_links`, endpoints de vinculación y webhooks firmados de Telegram y WhatsApp Cloud API con detección automática de perfil, cuentas, categorías y presupuestos.
-- [ ] **`BOT-02` (5 SP) — Registro Multimodal por Texto y Notas de Voz (Audio STT + NLU):**
+- [x] **`BOT-02` (5 SP) — Registro Multimodal por Texto y Notas de Voz (Audio STT + NLU):**
   - Transcripción de notas de voz + extracción estructurada de monto, divisa, cuenta y clasificación automática con botones interactivos (`Confirmar`, `Cambiar cuenta`, `Cambiar categoría`, `Deshacer`).
-- [ ] **`BOT-03` (5 SP) — Uso Completo de la App en el Bot y Alertas Proactivas:**
+- [x] **`BOT-03` (5 SP) — Uso Completo de la App en el Bot y Alertas Proactivas:**
   - Consultas `/saldos`, `/resumen`, `/presupuestos`, `/metas`, `/proximos`, `/perfil`, alertas automáticas de presupuesto 80%/100% y recordatorios de compromisos/cuotas.
 
 ### C. Epic 10 — Móvil Nativo Avanzado y Offline-First (11 SP)
@@ -88,7 +88,7 @@ flowchart LR
 | :--- | :--- | :---: | :---: |
 | **Epics 1–9 + FX-01** | 33 HUs | **118 SP** | Listo |
 | **Epic 11 — Onboarding & Pulido QA** | `ONB-01`, `UX-01`, `UX-02` | **9 SP** | Listo |
-| **Epic 12 — Bot WhatsApp / Telegram** | `BOT-01`, `BOT-02`, `BOT-03` | **15 SP** | Pendiente |
+| **Epic 12 — Bot WhatsApp / Telegram** | `BOT-01`, `BOT-02`, `BOT-03` | **15 SP** | Listo |
 | **Epic 10 — Móvil Avanzado y Offline** | `MOB-04`, `MOB-05`, `MOB-06` | **11 SP** | Pendiente |
 | **Cierre v1.0.0 — Deploy & QA** | `DEPLOY-01`, `DEPLOY-02` | **6 SP** | Pendiente |
 | **TOTAL `v1.0.0`** | **44 HUs** | **159 SP** | |
