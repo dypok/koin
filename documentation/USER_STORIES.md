@@ -890,28 +890,28 @@ Antes de mover cualquier Story a "Done" en Jira, se deben cumplir TODOS estos pu
 ---
 
 ## 🟡 EPIC 11 — Inducción (Onboarding), pulido visual y UX diaria
-`v1.0.0 · Pendiente (basada en Auditoría QA E2E)`
+`v1.0.0 · Completada (basada en Auditoría QA E2E)`
 
 ### ONB-01 — Tutorial Interactivo de Inducción Post-Registro
-**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Pendiente
-- [ ] [FRONTEND] Flujo guiado de 4 pasos post-registro (`Perfil/Divisa Base` → `Saldos Iniciales` → `Registro 2 Toques` → `Control Proactivo`)
-- [ ] [FRONTEND] Botón `Omitir tutorial`, soporte `Escape`/`Enter` y opción `Repetir tutorial` en Configuración
-- [ ] [BACKEND/FRONTEND] Persistencia de estado completado por perfil
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [FRONTEND] Flujo guiado de 4 pasos post-registro (`Perfil/Divisa Base` → `Saldos Iniciales` → `Registro 2 Toques` → `Control Proactivo`)
+- [x] [FRONTEND] Botón `Omitir tutorial`, soporte `Escape`/`Enter` y opción `Ver tutorial` en Configuración
+- [x] [FRONTEND] Persistencia de estado completado por perfil (`localStorage`)
 
 ### UX-01 — Hardening Móvil, Reactividad y Pulido Visual (QA P0/P1)
-**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Pendiente
-- [ ] [FRONTEND] Refrescar reactivamente `ProjectedCashflowPanel` al crear/editar compromisos
-- [ ] [FRONTEND] Fijar barra de navegación inferior en móvil (`fixed bottom-0`) + `pb-20` en contenido
-- [ ] [FRONTEND] Corregir overflow horizontal en `/goals` y truncamiento en `/budgets` en `390x844`
-- [ ] [FRONTEND] Corregir desfase `"Ayer"` (UTC vs local), traducción de tipos en `/home`, colores repetidos en dona y doble signo en `AccountModal`
-- [ ] [FRONTEND] Eliminar jerga técnica y strings en inglés, mejorar contraste de botones deshabilitados y `Coral + Claro`, ocultar spinners numéricos y ajustar tabs de `/settings` en `1280x800`
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [FRONTEND] Refrescar reactivamente `ProjectedCashflowPanel` al crear/editar compromisos
+- [x] [FRONTEND] Fijar barra de navegación inferior en móvil (`fixed bottom-0`) + `pb-24` en contenido
+- [x] [FRONTEND] Corregir overflow horizontal en `/goals` y truncamiento en `/budgets` en `390x844`
+- [x] [FRONTEND] Corregir desfase `"Ayer"` (UTC vs local), traducción de tipos en `/home`, colores repetidos en dona y doble signo en `AccountModal`
+- [x] [FRONTEND] Eliminar jerga técnica y strings en inglés, ocultar spinners numéricos y compactar tabs de `/settings` en `1280x800`
 
 ### UX-02 — Mejoras de Experiencia para el Uso Diario
-**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Pendiente
-- [ ] [FRONTEND] Edición directa de movimientos y búsqueda por categoría/cuenta en `/transactions`
-- [ ] [FRONTEND] Aviso de sobregiro en cuentas efectivo/débito (sin bloquear tarjetas de crédito)
-- [ ] [FRONTEND] Tasa redondeada con decimales exactos en tooltip y flujo guiado de pago de tarjeta de crédito
-- [ ] [FRONTEND] Footer sticky y cierre por `Escape` en modales extensos
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Implementada
+- [x] [BACKEND/FRONTEND] Edición directa de movimientos y búsqueda por categoría/cuenta en `/transactions`
+- [x] [FRONTEND] Aviso de sobregiro en cuentas efectivo/débito (sin bloquear tarjetas de crédito)
+- [x] [FRONTEND] Tasa redondeada con decimales exactos en tooltip y botón rápido de pago de tarjeta de crédito
+- [x] [FRONTEND] Cierre por `Escape` en modales clave
 
 ---
 

@@ -108,7 +108,7 @@ export const AppearanceSettingsView: React.FC = () => {
           Personalizando tema para: <span className="font-semibold text-foreground">{activeProfile?.name}</span>
         </p>
         <span className="text-[10px] text-muted-foreground font-mono">
-          Modo actual: {baseMode}
+          Modo actual: {baseMode === 'dark' ? 'Oscuro' : baseMode === 'light' ? 'Claro' : 'AMOLED'}
         </span>
       </div>
 

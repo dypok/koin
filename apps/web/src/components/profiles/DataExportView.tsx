@@ -499,8 +499,8 @@ export const DataExportView: React.FC = () => {
               <span>Exportar Movimientos a CSV</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Descarga una hoja de cálculo estándar compatible con Microsoft Excel y Google Sheets.
-              Incluye codificación UTF-8 con BOM para preservar tildes y caracteres especiales.
+              Descarga una hoja de cálculo estándar compatible con Microsoft Excel y Google Sheets,
+              conservando tildes y caracteres especiales.
             </p>
           </div>
           <button
@@ -520,8 +520,8 @@ export const DataExportView: React.FC = () => {
               <span>Copia de Seguridad en JSON</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Volcado relacional completo de tu perfil activo: cuentas, categorías, presupuestos,
-              reglas recurrentes y movimientos históricos.
+              Copia completa de tu perfil activo: cuentas, categorías, presupuestos,
+              compromisos recurrentes y movimientos históricos.
             </p>
           </div>
           <button
@@ -544,7 +544,7 @@ export const DataExportView: React.FC = () => {
               <span>Restaurar Copia de Seguridad JSON</span>
             </h3>
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              Restaura cuentas, categorías, presupuestos, compromisos y movimientos en una transacción SQL atómica sin duplicar registros existentes.
+              Restaura cuentas, categorías, presupuestos, compromisos y movimientos de forma segura sin duplicar registros existentes.
             </p>
           </div>
         </div>
@@ -554,6 +554,7 @@ export const DataExportView: React.FC = () => {
             ref={jsonInputRef}
             type="file"
             accept=".json,application/json"
+            aria-label="Seleccionar archivo de respaldo JSON"
             onChange={handleJsonFileChange}
             className="text-xs text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:border file:border-border/60 file:bg-muted/20 file:text-xs file:font-semibold file:text-foreground hover:file:border-primary"
           />
@@ -781,6 +782,7 @@ export const DataExportView: React.FC = () => {
               ref={csvInputRef}
               type="file"
               accept=".csv,text/csv"
+              aria-label="Seleccionar extracto bancario CSV"
               onChange={handleCsvFileChange}
               className="w-full text-xs text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:border file:border-border/60 file:bg-muted/20 file:text-xs file:font-semibold file:text-foreground hover:file:border-primary"
             />

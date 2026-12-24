@@ -153,6 +153,11 @@ export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) 
                 <span>Conversión del día activa</span>
               </span>
             )}
+            {!liveConversionEnabled && hasForeignAccounts && (
+              <span className="text-muted-foreground font-normal normal-case">
+                (Excluye cuentas en otras divisas)
+              </span>
+            )}
           </div>
           <div className="flex items-baseline gap-2 mt-1">
             <span

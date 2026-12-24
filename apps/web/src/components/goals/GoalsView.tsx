@@ -89,7 +89,7 @@ export const GoalsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200 max-w-full overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div>
           <h2 className="text-base font-semibold tracking-tight">Bolsillos y Metas de Ahorro</h2>
@@ -230,8 +230,8 @@ export const GoalsView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4">
-                    <div className="text-right">
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-4 min-w-0 border-t sm:border-t-0 border-border/20 pt-2 sm:pt-0">
+                    <div className="text-left sm:text-right min-w-0">
                       <p className="text-xs font-mono font-bold text-foreground">
                         {formatMoney(g.currentAmount, g.currency)}{' '}
                         <span className="text-muted-foreground font-normal">

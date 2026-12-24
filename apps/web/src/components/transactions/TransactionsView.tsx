@@ -17,6 +17,7 @@ import {
   Clock,
   Sparkles,
   AlertTriangle,
+  Edit2,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useAccountStore } from '../../stores/accountStore';
@@ -29,6 +30,8 @@ import { RecurringRuleModal } from '../recurring/RecurringRuleModal';
 import { RecurringRuleDetailModal } from '../recurring/RecurringRuleDetailModal';
 import { ProjectedCashflowPanel } from '../recurring/ProjectedCashflowPanel';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { CurrencyInput } from '../common/CurrencyInput';
+import { ModalPortal } from '../common/ModalPortal';
 import { formatMoney } from '../../lib/currency';
 
 interface TransactionsViewProps {
@@ -53,6 +56,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     isLoading,
     fetchTransactions,
     fetchCategories,
+    updateTransaction,
     deleteTransaction,
   } = useTransactionStore();
 
@@ -85,6 +89,21 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   // Dialog & Selection Modals State
   const [txToDelete, setTxToDelete] = useState<TransactionDTO | null>(null);
   const [isDeletingTx, setIsDeletingTx] = useState(false);
+  const [txToEdit, setTxToEdit] = useState<TransactionDTO | null>(null);
+  const [editAmount, setEditAmount] = useState('');
+  const [editNote, setEditNote] = useState('');
+  const [editCategoryId, setEditCategoryId] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  useEffect(() => {
+    if (!txToEdit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTxToEdit(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [txToEdit]);
   const [ruleToDelete, setRuleToDelete] = useState<RecurringRuleDTO | null>(null);
   const [isDeletingRule, setIsDeletingRule] = useState(false);
   const [selectedRuleForDetail, setSelectedRuleForDetail] = useState<RecurringRuleDTO | null>(null);
@@ -526,7 +545,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground font-mono">
                           {item.label}
                         </span>
-                        <span className="text-[10px] text-muted-foreground/60 font-mono">
+                        <span className="text-[10px] text-muted-foreground/60 font-mono ml-1">
                           ({item.count})
                         </span>
                         <div className="h-px bg-border/40 flex-1 ml-2" />
@@ -647,14 +666,34 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           )}
                         </div>
 
-                        <button
-                          disabled={isDeletingTx && txToDelete?.id === tx.id}
-                          onClick={() => setTxToDelete(tx)}
-                          className="p-1.5 text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-                          title="Eliminar movimiento"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          {!isTransfer && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTxToEdit(tx);
+                                setEditAmount(tx.amount);
+                                setEditNote(tx.note || '');
+                                setEditCategoryId(tx.categoryId || '');
+                                setEditDate(tx.date ? tx.date.slice(0, 10) : '');
+                              }}
+                              className="p-1.5 text-muted-foreground/60 sm:text-muted-foreground/40 hover:text-foreground hover:bg-muted/30 transition-colors sm:group-hover:opacity-100"
+                              title="Editar movimiento"
+                              aria-label="Editar movimiento"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            disabled={isDeletingTx && txToDelete?.id === tx.id}
+                            onClick={() => setTxToDelete(tx)}
+                            className="p-1.5 text-muted-foreground/60 sm:text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors sm:group-hover:opacity-100"
+                            title="Eliminar movimiento"
+                            aria-label="Eliminar movimiento"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -886,6 +925,125 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         variant="danger"
         isLoading={isDeletingRule}
       />
+
+      {/* Edit Transaction Modal (UX-02) */}
+      {txToEdit && (
+        <ModalPortal>
+          <div className="fixed inset-0 w-screen h-screen z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-background border border-border/60 shadow-2xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-border/40 flex items-center justify-between">
+                <h3 className="text-sm font-bold tracking-tight">Editar Movimiento</h3>
+                <button
+                  type="button"
+                  onClick={() => setTxToEdit(null)}
+                  className="p-1 text-muted-foreground hover:text-foreground"
+                  aria-label="Cerrar modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const num = parseFloat(editAmount);
+                  if (isNaN(num) || num <= 0) {
+                    setToastMessage({ text: 'Ingresa un monto válido mayor a cero', isError: true });
+                    return;
+                  }
+                  setIsSavingEdit(true);
+                  try {
+                    await updateTransaction(
+                      txToEdit.id,
+                      {
+                        amount: num.toFixed(2),
+                        categoryId: editCategoryId || undefined,
+                        date: editDate ? new Date(`${editDate}T12:00:00`).toISOString() : undefined,
+                        note: editNote.trim(),
+                      },
+                      activeProfile?.id
+                    );
+                    setToastMessage({ text: 'Movimiento actualizado correctamente' });
+                    setTxToEdit(null);
+                  } catch (err: any) {
+                    setToastMessage({ text: err.message || 'Error al actualizar movimiento', isError: true });
+                  } finally {
+                    setIsSavingEdit(false);
+                  }
+                }}
+                className="p-5 space-y-4 text-xs"
+              >
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Monto ({txToEdit.currency})
+                  </label>
+                  <CurrencyInput
+                    value={editAmount}
+                    onChange={setEditAmount}
+                    currency={txToEdit.currency}
+                    className="w-full px-3 py-2 bg-muted/20 border border-border/60 font-mono text-sm text-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Categoría
+                  </label>
+                  <select
+                    value={editCategoryId}
+                    onChange={(e) => setEditCategoryId(e.target.value)}
+                    className="w-full px-3 py-2 bg-muted/20 border border-border/60 text-xs text-foreground focus:outline-none focus:border-primary"
+                  >
+                    {categories
+                      .filter((c) => c.type === txToEdit.type)
+                      .map((c) => (
+                        <option key={c.id} value={c.id} className="bg-background text-foreground">
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Fecha
+                  </label>
+                  <input
+                    type="date"
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-muted/20 border border-border/60 font-mono text-xs text-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Nota / Descripción
+                  </label>
+                  <input
+                    type="text"
+                    value={editNote}
+                    onChange={(e) => setEditNote(e.target.value)}
+                    className="w-full px-3 py-2 bg-muted/20 border border-border/60 text-xs text-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="pt-3 border-t border-border/40 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTxToEdit(null)}
+                    className="px-4 py-2 border border-border/50 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingEdit}
+                    className="px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
+                  >
+                    {isSavingEdit ? 'Guardando...' : 'Guardar Cambios'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Non-blocking Floating Toast Notification */}
       {toastMessage && (

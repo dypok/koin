@@ -387,7 +387,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setBalanceSign('positive')}
-                      className={`px-2 py-0.5 text-[10px] font-mono font-bold transition-colors ${
+                      className={`px-2 py-0.5 text-[10px] font-mono font-bold transition-colors whitespace-nowrap ${
                         balanceSign === 'positive'
                           ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                           : 'text-muted-foreground hover:text-foreground'
@@ -399,7 +399,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setBalanceSign('negative')}
-                      className={`px-2 py-0.5 text-[10px] font-mono font-bold transition-colors ${
+                      className={`px-2 py-0.5 text-[10px] font-mono font-bold transition-colors whitespace-nowrap ${
                         balanceSign === 'negative'
                           ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                           : 'text-muted-foreground hover:text-foreground'
@@ -421,7 +421,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </span>
                   <CurrencyInput
                     value={initialBalance}
-                    onChange={(cleanVal) => setInitialBalance(cleanVal)}
+                    onChange={(cleanVal) => setInitialBalance(cleanVal.replace(/-/g, ''))}
                     currency={currency}
                     placeholder={currency === 'COP' || currency === 'CLP' ? '0' : '0.00'}
                     className={`w-full pl-7 pr-3 py-2 bg-muted/20 border text-foreground font-mono text-xs focus:outline-none transition-colors ${

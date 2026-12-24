@@ -22,7 +22,7 @@ flowchart LR
 
 ---
 
-## 1. Completado en `v1.0.0` (33 HUs — 118 SP)
+## 1. Completado en `v1.0.0` (36 HUs — 127 SP)
 
 ### Épicas Base (Épicas 1–7 — 27 / 29 HUs, 92 / 98 SP)
 - [x] **Epic 1 — Monorepo y DevOps** (`SETUP-01`, `SETUP-02`, `SETUP-03`) — 9 SP
@@ -50,15 +50,15 @@ flowchart LR
 
 ---
 
-## 2. Pendiente para Cerrar `v1.0.0` (11 HUs — 41 SP)
+## 2. Pendiente para Cerrar `v1.0.0` (8 HUs — 32 SP)
 
-### A. Epic 11 — Inducción (Onboarding), Pulido Visual y UX Diaria (9 SP) *(Ver [QA_AUDIT_AND_ONBOARDING_PLAN.md](QA_AUDIT_AND_ONBOARDING_PLAN.md))*
-- [ ] **`ONB-01` (3 SP) — Tutorial Interactivo de Inducción Post-Registro:**
+### A. Epic 11 — Inducción (Onboarding), Pulido Visual y UX Diaria (9 SP) *(Implementada)*
+- [x] **`ONB-01` (3 SP) — Tutorial Interactivo de Inducción Post-Registro:**
   - Flujo guiado de 4 pasos (`Perfil y Moneda Base` → `Saldos Iniciales` → `Registro 2 Toques` → `Control Proactivo`), omisible y relanzable desde Configuración.
-- [ ] **`UX-01` (3 SP) — Hardening Móvil, Reactividad y Pulido Visual (QA P0/P1):**
+- [x] **`UX-01` (3 SP) — Hardening Móvil, Reactividad y Pulido Visual (QA P0/P1):**
   - Refresco reactivo de `ProjectedCashflowPanel`, barra inferior móvil fija (`fixed bottom-0`), fixes de overflow en `/goals` y truncamiento en `/budgets`, desfase UTC `"Ayer"`, traducción de tipos de cuenta, colores de dona, doble signo en tarjeta de crédito y limpieza de jerga técnica/inglés.
-- [ ] **`UX-02` (3 SP) — Mejoras de Uso Diario:**
-  - Edición de movimientos, búsqueda por categoría/cuenta, alerta de sobregiro en efectivo/débito, tasa redondeada con tooltip, aclaración de conversión inactiva, flujo de pago de tarjeta de crédito y cierre por `Escape` / footer sticky en modales.
+- [x] **`UX-02` (3 SP) — Mejoras de Uso Diario:**
+  - Edición de movimientos, búsqueda por categoría/cuenta, alerta de sobregiro en efectivo/débito, tasa redondeada con tooltip, aclaración de conversión inactiva, flujo de pago de tarjeta de crédito y cierre por `Escape`.
 
 ### B. Epic 12 — Asistente Conversacional WhatsApp / Telegram (15 SP)
 - [ ] **`BOT-01` (5 SP) — Vinculación Segura OTP / Deep-Link y Gateway Webhook:**
@@ -76,7 +76,7 @@ flowchart LR
 ### D. Higiene Técnica, Despliegue y QA (`DEPLOY-01`, `DEPLOY-02` — 6 SP)
 - [ ] **Alineación de versiones a `1.0.0`:** sincronizar `package.json`, `apps/server/package.json`, `apps/web/package.json`, `packages/shared/package.json` y `README.md`.
 - [ ] **Compatibilidad Capacitor Android:** alinear plugins `@capacitor/*` (`^8.x`) con `@capacitor/core` / `@capacitor/android` (`^7.6.10`).
-- [ ] **CI/CD GitHub Actions:** subir workflows `.github/workflows/{ci,deploy,android}.yml` desde la rama local `chore/github-ci-cd` (tras `gh auth refresh -h github.com -s workflow`).
+- [x] **CI/CD GitHub Actions:** workflows `.github/workflows/{ci,deploy,android}.yml` integrados en `develop` (PR #12).
 - [ ] **`DEPLOY-01` (3 SP) — Despliegue Productivo en Heroku.**
 - [ ] **`DEPLOY-02` (3 SP) — Matriz de Pruebas Funcionales y Evidencias.**
 
@@ -87,7 +87,7 @@ flowchart LR
 | Bloque | HUs | Story Points | Estado |
 | :--- | :--- | :---: | :---: |
 | **Epics 1–9 + FX-01** | 33 HUs | **118 SP** | Listo |
-| **Epic 11 — Onboarding & Pulido QA** | `ONB-01`, `UX-01`, `UX-02` | **9 SP** | Pendiente |
+| **Epic 11 — Onboarding & Pulido QA** | `ONB-01`, `UX-01`, `UX-02` | **9 SP** | Listo |
 | **Epic 12 — Bot WhatsApp / Telegram** | `BOT-01`, `BOT-02`, `BOT-03` | **15 SP** | Pendiente |
 | **Epic 10 — Móvil Avanzado y Offline** | `MOB-04`, `MOB-05`, `MOB-06` | **11 SP** | Pendiente |
 | **Cierre v1.0.0 — Deploy & QA** | `DEPLOY-01`, `DEPLOY-02` | **6 SP** | Pendiente |

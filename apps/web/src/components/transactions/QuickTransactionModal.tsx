@@ -74,7 +74,19 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
   const [showRecurringSelector, setShowRecurringSelector] = useState(false);
   const [selectedRecurringRuleId, setSelectedRecurringRuleId] = useState<string | null>(null);
   const [createAsRecurring, setCreateAsRecurring] = useState(false);
-  const [showKeypad, setShowKeypad] = useState(true);
+  const [showKeypad, setShowKeypad] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
+
+  // Close on Escape key (UX-02)
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   const amountInputRef = useRef<HTMLInputElement>(null);
 
@@ -427,50 +439,77 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
 
           {/* Account Selector(s) */}
           {mode === 'transfer' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* From Account */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Cuenta Origen
-                </label>
-                <select
-                  value={selectedAccountId}
-                  onChange={(e) => {
-                    setSelectedAccountId(e.target.value);
-                    if (e.target.value === toAccountId) {
-                      const other = accounts.find((a) => a.id !== e.target.value);
-                      if (other) setToAccountId(other.id);
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary"
-                >
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({formatMoney(acc.currentBalance, acc.currency)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* To Account */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Cuenta Destino
-                </label>
-                <select
-                  value={toAccountId}
-                  onChange={(e) => setToAccountId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary"
-                >
-                  {accounts
-                    .filter((a) => a.id !== selectedAccountId)
-                    .map((acc) => (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* From Account */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    Cuenta Origen
+                  </label>
+                  <select
+                    value={selectedAccountId}
+                    onChange={(e) => {
+                      setSelectedAccountId(e.target.value);
+                      if (e.target.value === toAccountId) {
+                        const other = accounts.find((a) => a.id !== e.target.value);
+                        if (other) setToAccountId(other.id);
+                      }
+                    }}
+                    className="w-full px-3 py-2 text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary"
+                  >
+                    {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.name} ({formatMoney(acc.currentBalance, acc.currency)})
                       </option>
                     ))}
-                </select>
+                  </select>
+                </div>
+
+                {/* To Account */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    Cuenta Destino
+                  </label>
+                  <select
+                    value={toAccountId}
+                    onChange={(e) => setToAccountId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary"
+                  >
+                    {accounts
+                      .filter((a) => a.id !== selectedAccountId)
+                      .map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} ({formatMoney(acc.currentBalance, acc.currency)})
+                        </option>
+                      ))}
+                  </select>
+                </div>
               </div>
+
+              {/* 1-tap credit card payment helper (UX-02) */}
+              {accounts.some((a) => a.type === 'credit' && parseFloat(a.currentBalance || '0') < 0 && a.id !== selectedAccountId) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {accounts
+                    .filter((a) => a.type === 'credit' && parseFloat(a.currentBalance || '0') < 0 && a.id !== selectedAccountId)
+                    .map((card) => {
+                      const debt = Math.abs(parseFloat(card.currentBalance || '0'));
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => {
+                            setToAccountId(card.id);
+                            setAmount(debt.toFixed(card.currency === 'COP' || card.currency === 'CLP' ? 0 : 2));
+                            setNote(`Pago ${card.name}`);
+                          }}
+                          className="px-2.5 py-1 border border-sky-500/40 bg-sky-500/10 text-sky-400 text-[11px] font-mono hover:bg-sky-500/20 transition-colors"
+                        >
+                          Pagar tarjeta: {card.name} ({formatMoney(debt, card.currency)})
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -597,11 +636,29 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
               </p>
             )}
 
+            {/* Non-blocking overdraft warning for non-credit accounts (UX-02) */}
+            {mode === 'expense' &&
+              selectedAccount &&
+              selectedAccount.type !== 'credit' &&
+              parseFloat(amount || '0') > 0 &&
+              parseFloat(amount || '0') > parseFloat(selectedAccount.currentBalance || '0') && (
+                <p className="text-[11px] text-amber-500 font-mono flex items-center justify-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Este gasto dejará {selectedAccount.name} en saldo negativo.
+                  </span>
+                </p>
+              )}
+
             {/* Multicurrency Indicators (TXN-03 & TXN-04) */}
             {mode === 'transfer' && selectedAccount && selectedToAccount && selectedAccount.currency !== selectedToAccount.currency && (
               <div className="pt-2 text-xs text-muted-foreground flex items-center justify-center gap-2 font-mono">
-                <span>
-                  1 {selectedAccount.currency} ≈ {transferConversionRate} {selectedToAccount.currency}
+                <span title={`Tasa exacta: ${transferConversionRate}`}>
+                  1 {selectedAccount.currency} ≈{' '}
+                  {Number(transferConversionRate) >= 10
+                    ? Math.round(Number(transferConversionRate)).toLocaleString('es-CO')
+                    : Number(transferConversionRate).toFixed(4)}{' '}
+                  {selectedToAccount.currency}
                 </span>
                 {calculatedToAmount && (
                   <span className="text-foreground font-semibold">
@@ -614,8 +671,12 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
             {mode !== 'transfer' && isMulticurrency && (
               <div className="pt-2 space-y-1">
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground font-mono">
-                  <span>
-                    1 {selectedAccount.currency} = {effectiveRate} {profileBaseCurrency}
+                  <span title={`Tasa exacta: ${effectiveRate}`}>
+                    1 {selectedAccount.currency} ={' '}
+                    {Number(effectiveRate) >= 10
+                      ? Math.round(Number(effectiveRate)).toLocaleString('es-CO')
+                      : Number(effectiveRate).toFixed(4)}{' '}
+                    {profileBaseCurrency}
                   </span>
                   {calculatedBaseAmount && (
                     <span className="text-foreground font-semibold">

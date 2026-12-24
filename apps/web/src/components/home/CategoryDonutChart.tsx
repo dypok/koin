@@ -35,16 +35,37 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
 
   const currentList = activeTab === 'expense' ? items : incomeItems;
 
+  const DISTINCT_PALETTE = [
+    '#10B981',
+    '#F59E0B',
+    '#3B82F6',
+    '#8B5CF6',
+    '#EC4899',
+    '#14B8A6',
+    '#F97316',
+    '#6366F1',
+  ];
+
   const chartData = useMemo(() => {
-    return currentList.map((item) => ({
-      name: item.categoryName,
-      value: parseFloat(item.totalSpent) || 0,
-      percentage: item.percentage,
-      color: item.categoryColor || (activeTab === 'income' ? '#10B981' : '#3B82F6'),
-      icon: item.categoryIcon,
-      count: item.transactionCount,
-      avg: item.averageTicket,
-    }));
+    const used = new Set<string>();
+    return currentList.map((item, idx) => {
+      let color = (item.categoryColor || '').toUpperCase();
+      if (!color || used.has(color)) {
+        color =
+          DISTINCT_PALETTE.find((c) => !used.has(c.toUpperCase())) ||
+          DISTINCT_PALETTE[idx % DISTINCT_PALETTE.length];
+      }
+      used.add(color.toUpperCase());
+      return {
+        name: item.categoryName,
+        value: parseFloat(item.totalSpent) || 0,
+        percentage: item.percentage,
+        color,
+        icon: item.categoryIcon,
+        count: item.transactionCount,
+        avg: item.averageTicket,
+      };
+    });
   }, [currentList, activeTab]);
 
   const totalAmount = useMemo(

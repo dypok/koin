@@ -28,6 +28,7 @@ import { QuickTransactionModal } from './components/transactions/QuickTransactio
 import { UndoToast } from './components/transactions/UndoToast';
 import { BudgetsView } from './components/budgets/BudgetsView';
 import { HomeDashboardView } from './components/home/HomeDashboardView';
+import { OnboardingTourModal } from './components/onboarding/OnboardingTourModal';
 import { getProfileAvatarStyle } from './lib/theme';
 import { hapticFeedback } from './lib/haptics';
 
@@ -162,6 +163,7 @@ export default function App() {
   const [inactivityLockedProfile, setInactivityLockedProfile] = useState<ProfileDTO | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [isQuickTxModalOpen, setIsQuickTxModalOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [quickTxConfig, setQuickTxConfig] = useState<{
     type?: 'expense' | 'income' | 'transfer';
     accountId?: string;
@@ -305,6 +307,18 @@ export default function App() {
   useEffect(() => {
     checkSession();
   }, [checkSession]);
+
+  // Trigger onboarding modal automatically once after registration
+  useEffect(() => {
+    if (isAuthenticated && activeProfile?.id && typeof window !== 'undefined') {
+      const justRegistered = sessionStorage.getItem('koin_just_registered') === '1';
+      const alreadyDone = localStorage.getItem(`koin_onboarding_done_${activeProfile.id}`) === '1';
+      if (justRegistered && !alreadyDone) {
+        sessionStorage.removeItem('koin_just_registered');
+        setIsOnboardingOpen(true);
+      }
+    }
+  }, [isAuthenticated, activeProfile?.id]);
 
   const profile = activeProfile || (profiles && profiles.length > 0 ? profiles[0] : null);
 
@@ -816,11 +830,12 @@ export default function App() {
         </header>
 
         {/* Main Content Area */}
-        <main className="p-4 md:p-8 max-w-6xl w-full mx-auto space-y-8 flex-1">
+        <main className="p-4 pb-24 md:p-8 max-w-6xl w-full mx-auto space-y-8 flex-1">
           {activeTab === 'settings' && (
             <SettingsHub
               initialSubTab={settingsSubTab}
               onSubTabChange={(sub) => setSettingsSubTab(sub)}
+              onOpenOnboarding={() => setIsOnboardingOpen(true)}
             />
           )}
 
@@ -869,7 +884,7 @@ export default function App() {
         </main>
 
         {/* Mobile Bottom Navigation Bar (md:hidden) */}
-        <nav className="md:hidden border-t border-border/40 bg-background py-2 px-3 flex items-center justify-around sticky bottom-0 z-20">
+        <nav className="md:hidden border-t border-border/40 bg-background/95 backdrop-blur-md py-2 px-3 flex items-center justify-around fixed bottom-0 inset-x-0 z-30">
           <button
             onClick={() => setActiveTab('home')}
             className={`flex flex-col items-center gap-1 py-1 transition-colors ${
@@ -923,6 +938,15 @@ export default function App() {
       </div>
 
       {/* Global Profile Creation Modal */}
+      <OnboardingTourModal
+        isOpen={isOnboardingOpen}
+        onClose={() => setIsOnboardingOpen(false)}
+        onOpenQuickTransaction={() => {
+          setQuickTxConfig({ type: 'expense' });
+          setIsQuickTxModalOpen(true);
+        }}
+      />
+
       <ProfileModal
         isOpen={isCreateProfileModalOpen}
         onClose={() => setIsCreateProfileModalOpen(false)}

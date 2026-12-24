@@ -404,15 +404,21 @@ func (r *Repository) List(ctx context.Context, filter models.TransactionFilter) 
 
 	if filter.Search != nil && strings.TrimSpace(*filter.Search) != "" {
 		searchPattern := "%" + strings.TrimSpace(*filter.Search) + "%"
-		conditions = append(conditions, fmt.Sprintf(`(t.note ILIKE $%d OR $%d = ANY(t.tags))`, argIdx, argIdx+1))
+		conditions = append(conditions, fmt.Sprintf(`(t.note ILIKE $%d OR $%d = ANY(t.tags) OR COALESCE(c.name, '') ILIKE $%d OR COALESCE(a.name, '') ILIKE $%d)`, argIdx, argIdx+1, argIdx, argIdx))
 		args = append(args, searchPattern, strings.TrimSpace(*filter.Search))
 		argIdx += 2
 	}
 
 	whereClause := "WHERE " + strings.Join(conditions, " AND ")
 
-	// Total count
-	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM koin_finance.transactions t %s`, whereClause)
+	// Total count (include joins so category/account name search works)
+	countQuery := fmt.Sprintf(`
+		SELECT COUNT(*)
+		FROM koin_finance.transactions t
+		LEFT JOIN koin_finance.accounts a ON t.account_id = a.id
+		LEFT JOIN koin_finance.categories c ON t.category_id = c.id
+		%s
+	`, whereClause)
 	var totalCount int
 	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&totalCount); err != nil {
 		return nil, fmt.Errorf("error counting transactions: %w", err)

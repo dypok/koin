@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Lock, Check, Settings2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, Lock, Check, Settings2, HelpCircle } from 'lucide-react';
 import { ProfileDTO } from '@koin/shared';
 import { useAuthStore } from '../../stores/authStore';
 import { KoinIcon } from '../../lib/icons';
@@ -8,7 +8,11 @@ import { ProfileModal } from './ProfileModal';
 import { ProfilePinModal } from './ProfilePinModal';
 import { ConfirmModal } from '../common/ConfirmModal';
 
-export const ProfileStreamingView: React.FC = () => {
+interface ProfileStreamingViewProps {
+  onOpenOnboarding?: () => void;
+}
+
+export const ProfileStreamingView: React.FC<ProfileStreamingViewProps> = ({ onOpenOnboarding }) => {
   const { profiles, activeProfile, setActiveProfile, deleteProfile } = useAuthStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -82,17 +86,29 @@ export const ProfileStreamingView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsManageMode(!isManageMode)}
-          className={`px-3 py-1.5 border text-xs font-semibold flex items-center gap-1.5 transition-colors self-start sm:self-auto ${
-            isManageMode
-              ? 'border-primary bg-primary/10 text-primary'
-              : 'border-border/60 hover:border-border text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Settings2 className="w-3.5 h-3.5" />
-          <span>{isManageMode ? 'Listo' : 'Administrar'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {onOpenOnboarding && (
+            <button
+              type="button"
+              onClick={onOpenOnboarding}
+              className="px-3 py-1.5 border border-border/60 hover:border-border text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Ver tutorial</span>
+            </button>
+          )}
+          <button
+            onClick={() => setIsManageMode(!isManageMode)}
+            className={`px-3 py-1.5 border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              isManageMode
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border/60 hover:border-border text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+            <span>{isManageMode ? 'Listo' : 'Administrar'}</span>
+          </button>
+        </div>
       </div>
 
       {errorMsg && (

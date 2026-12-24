@@ -44,6 +44,9 @@ export function RegisterForm({ onToggleLogin }: RegisterFormProps) {
       });
 
       const { user, profile, token } = response.data;
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('koin_just_registered', '1');
+      }
       setSession(user, [profile], token, profile);
     } catch (err: any) {
       setErrorMessage(err.message || 'Error al registrar la cuenta');
