@@ -181,16 +181,28 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     }));
   }, [transactions, selectedMonth]);
 
-  // Format date helper (Hoy, Ayer, o dd/mm)
+const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  cash: 'Efectivo',
+  bank: 'Banco',
+  credit: 'Crédito',
+  savings: 'Ahorros',
+  investment: 'Inversión',
+};
+
+  // Format date helper (Hoy, Ayer, o dd/mm) using local calendar date to avoid UTC off-by-one
   const formatTxDate = (dateStr: string) => {
     try {
+      const toLocalKey = (d: Date) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
       const date = new Date(dateStr);
       const today = new Date();
       const yesterday = new Date();
       yesterday.setDate(today.getDate() - 1);
 
-      if (date.toDateString() === today.toDateString()) return 'Hoy';
-      if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
+      const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim()) ? dateStr.trim() : toLocalKey(date);
+      if (dateKey === toLocalKey(today)) return 'Hoy';
+      if (dateKey === toLocalKey(yesterday)) return 'Ayer';
 
       return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
     } catch {
@@ -234,18 +246,6 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               className="bg-transparent text-xs font-mono text-foreground focus:outline-none cursor-pointer"
             />
           </div>
-
-          <button
-            onClick={() => {
-              hapticFeedback.light();
-              onNewTransaction('expense');
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 active:scale-95 transition-all shadow-2xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline">Registrar Movimiento</span>
-            <span className="xs:hidden">Registrar</span>
-          </button>
         </div>
       </div>
 
@@ -634,7 +634,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                             {acc.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground uppercase font-mono tracking-wider">
-                            {acc.type} {acc.isShared && '· Compartida'}
+                            {ACCOUNT_TYPE_LABELS[acc.type] || acc.type} {acc.isShared && '· Compartida'}
                           </p>
                         </div>
                       </div>

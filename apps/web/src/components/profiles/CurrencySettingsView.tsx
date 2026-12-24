@@ -379,7 +379,7 @@ export const CurrencySettingsView: React.FC = () => {
               step="any"
               value={calcAmount}
               onChange={(e) => setCalcAmount(e.target.value)}
-              className="px-3 py-2 bg-muted/20 border border-border/60 text-foreground font-mono text-xs focus:outline-none focus:border-primary"
+              className="px-3 py-2 bg-muted/20 border border-border/60 text-foreground font-mono text-xs focus:outline-none focus:border-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               placeholder="100"
             />
             <select
@@ -489,7 +489,7 @@ export const CurrencySettingsView: React.FC = () => {
                           }
                         }}
                         autoFocus
-                        className="w-28 px-2 py-1 bg-muted/20 border border-primary text-xs font-mono text-foreground focus:outline-none"
+                        className="w-28 px-2 py-1 bg-muted/20 border border-primary text-xs font-mono text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <button
                         type="button"

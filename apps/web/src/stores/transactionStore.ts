@@ -65,6 +65,11 @@ interface TransactionState {
   updateManualRate: (fromCurrency: string, toCurrency: string, rate: number) => Promise<void>;
   fetchTransactions: (filters?: TransactionFilterParams, profileId?: string) => Promise<void>;
   createTransaction: (data: CreateTransactionInput, profileId?: string) => Promise<TransactionDTO>;
+  updateTransaction: (
+    id: string,
+    data: { amount?: string; categoryId?: string; date?: string; note?: string },
+    profileId?: string
+  ) => Promise<TransactionDTO>;
   createTransfer: (data: CreateTransferInput, profileId?: string) => Promise<TransactionDTO>;
   deleteTransaction: (id: string, profileId?: string) => Promise<void>;
   undoLastTransaction: () => Promise<void>;
@@ -339,6 +344,23 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     });
 
     return newTransfer;
+  },
+
+  updateTransaction: async (id, data, profileId) => {
+    set({ error: null });
+    const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
+    const res = await apiRequest<any>(`/transactions/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+      headers,
+    });
+    const updatedTx = (res?.data || res) as TransactionDTO;
+    set((state) => ({
+      transactions: state.transactions.map((t) => (t.id === id ? updatedTx : t)),
+    }));
+    useAccountStore.getState().fetchAccounts(profileId);
+    get().fetchCategories(profileId);
+    return updatedTx;
   },
 
   deleteTransaction: async (id: string, profileId?: string) => {

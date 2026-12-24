@@ -73,6 +73,7 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     });
     const newRule = res.data;
     set((state) => ({ rules: [newRule, ...state.rules] }));
+    await get().fetchProjection(undefined, profileId);
     return newRule;
   },
 
@@ -86,6 +87,7 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     set((state) => ({
       rules: state.rules.map((r) => (r.id === id ? updated : r)),
     }));
+    await get().fetchProjection();
     return updated;
   },
 
@@ -93,6 +95,7 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     set({ error: null });
     await apiRequest(`/recurring/${id}`, { method: 'DELETE' });
     set((state) => ({ rules: state.rules.filter((r) => r.id !== id) }));
+    await get().fetchProjection();
   },
 
   applyRuleNow: async (id: string) => {
@@ -106,6 +109,7 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     set((state) => ({
       rules: state.rules.map((r) => (r.id === id ? recurringRule : r)),
     }));
+    await get().fetchProjection();
     return res.data;
   },
 
@@ -113,8 +117,8 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
     const res = await apiRequest<{ data: { appliedCount: number } }>('/recurring/process-due', {
       method: 'POST',
     });
-    // Refresh rules to reflect advanced dates
-    await get().fetchRules();
+    // Refresh rules and projection to reflect advanced dates
+    await Promise.all([get().fetchRules(), get().fetchProjection()]);
     return res.data?.appliedCount || 0;
   },
 

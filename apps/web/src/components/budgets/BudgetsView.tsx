@@ -490,7 +490,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
 
               return (
                 <div key={b.id} className="p-4 hover:bg-muted/15 transition-colors">
-                  <div className="flex items-center justify-between gap-3 mb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-2">
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className="w-8 h-8 flex items-center justify-center border border-border/40 shrink-0"
@@ -524,8 +524,8 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                     </div>
 
                     {/* Amounts & Percentage */}
-                    <div className="flex items-center gap-4 shrink-0">
-                      <div className="text-right">
+                    <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t sm:border-t-0 border-border/20 pt-2 sm:pt-0">
+                      <div className="text-left sm:text-right">
                         <div className="text-xs font-semibold font-mono text-foreground">
                           {formatAmount(spent)}{' '}
                           <span className="text-muted-foreground font-normal">/ {formatAmount(limit)}</span>
