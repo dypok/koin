@@ -196,6 +196,7 @@ export const DataExportView: React.FC = () => {
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const [pendingJsonPayload, setPendingJsonPayload] = useState<any | null>(null);
   const [pendingJsonName, setPendingJsonName] = useState<string>('');
+  const [jsonPreviewTab, setJsonPreviewTab] = useState<'accounts' | 'transactions' | 'recurring'>('accounts');
   const [isConfirmJsonOpen, setIsConfirmJsonOpen] = useState(false);
   const [isImportingJSON, setIsImportingJSON] = useState(false);
   const [jsonSummary, setJsonSummary] = useState<JsonImportSummaryDTO | null>(null);
@@ -571,12 +572,158 @@ export const DataExportView: React.FC = () => {
         </div>
 
         {pendingJsonPayload && (
-          <div className="p-3 border border-border/40 bg-muted/10 text-[11px] font-mono text-muted-foreground grid grid-cols-2 sm:grid-cols-5 gap-2">
-            <span>Cuentas: <strong className="text-foreground">{pendingJsonPayload.accounts?.length || 0}</strong></span>
-            <span>Categorías: <strong className="text-foreground">{pendingJsonPayload.categories?.length || 0}</strong></span>
-            <span>Presupuestos: <strong className="text-foreground">{pendingJsonPayload.budgets?.length || 0}</strong></span>
-            <span>Compromisos: <strong className="text-foreground">{pendingJsonPayload.recurringRules?.length || 0}</strong></span>
-            <span>Movimientos: <strong className="text-foreground">{pendingJsonPayload.transactions?.length || 0}</strong></span>
+          <div className="space-y-3">
+            {/* 5-column KPI Summary Strip */}
+            <div className="border border-border/40 bg-muted/5 grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/30">
+              {[
+                { label: 'Cuentas', value: pendingJsonPayload.accounts?.length || 0 },
+                { label: 'Categorías', value: pendingJsonPayload.categories?.length || 0 },
+                { label: 'Presupuestos', value: pendingJsonPayload.budgets?.length || 0 },
+                { label: 'Compromisos', value: pendingJsonPayload.recurringRules?.length || 0 },
+                { label: 'Movimientos', value: pendingJsonPayload.transactions?.length || 0 },
+              ].map((stat) => (
+                <div key={stat.label} className="px-3 py-2.5 flex flex-col gap-0.5">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                    {stat.label}
+                  </span>
+                  <span className="text-sm font-mono font-bold text-foreground">
+                    {stat.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Inspectable Preview Table */}
+            <div className="border border-border/40 bg-background">
+              <div className="flex items-center gap-1 border-b border-border/30 px-2 py-1.5 bg-muted/10 overflow-x-auto">
+                {[
+                  { id: 'accounts' as const, label: `Cuentas (${pendingJsonPayload.accounts?.length || 0})` },
+                  { id: 'transactions' as const, label: `Movimientos (${pendingJsonPayload.transactions?.length || 0})` },
+                  { id: 'recurring' as const, label: `Compromisos (${pendingJsonPayload.recurringRules?.length || 0})` },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setJsonPreviewTab(tab.id)}
+                    className={`px-2.5 py-1 text-[11px] font-mono border transition-colors shrink-0 ${
+                      jsonPreviewTab === tab.id
+                        ? 'border-primary/60 bg-primary/10 text-primary font-semibold'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="overflow-x-auto">
+                {jsonPreviewTab === 'accounts' && (
+                  <table className="w-full text-[11px] font-mono">
+                    <thead className="bg-muted/10 text-muted-foreground border-b border-border/30">
+                      <tr>
+                        <th className="text-left px-3 py-2">Nombre</th>
+                        <th className="text-left px-3 py-2">Tipo</th>
+                        <th className="text-left px-3 py-2">Divisa</th>
+                        <th className="text-right px-3 py-2">Saldo Inicial</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {(pendingJsonPayload.accounts || []).slice(0, 6).map((acc: any, idx: number) => (
+                        <tr key={acc.id || idx} className="hover:bg-muted/5">
+                          <td className="px-3 py-1.5 text-foreground font-medium">{acc.name}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground capitalize">{acc.type || '—'}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{acc.currency || 'USD'}</td>
+                          <td className="px-3 py-1.5 text-right text-foreground">
+                            {formatMoney(acc.initialBalance || 0, acc.currency || 'USD')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                {jsonPreviewTab === 'transactions' && (
+                  <table className="w-full text-[11px] font-mono">
+                    <thead className="bg-muted/10 text-muted-foreground border-b border-border/30">
+                      <tr>
+                        <th className="text-left px-3 py-2">Fecha</th>
+                        <th className="text-left px-3 py-2">Nota</th>
+                        <th className="text-left px-3 py-2">Tipo</th>
+                        <th className="text-right px-3 py-2">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {(pendingJsonPayload.transactions || []).slice(0, 6).map((tx: any, idx: number) => (
+                        <tr key={tx.id || idx} className="hover:bg-muted/5">
+                          <td className="px-3 py-1.5 text-muted-foreground">
+                            {typeof tx.date === 'string' ? tx.date.slice(0, 10) : '—'}
+                          </td>
+                          <td className="px-3 py-1.5 max-w-[220px] truncate text-foreground">
+                            {tx.note || '—'}
+                          </td>
+                          <td
+                            className={`px-3 py-1.5 ${
+                              tx.type === 'income'
+                                ? 'text-emerald-500'
+                                : tx.type === 'transfer'
+                                ? 'text-primary'
+                                : 'text-rose-500'
+                            }`}
+                          >
+                            {tx.type === 'income' ? 'Ingreso' : tx.type === 'transfer' ? 'Transferencia' : 'Gasto'}
+                          </td>
+                          <td className="px-3 py-1.5 text-right text-foreground">
+                            {formatMoney(tx.amount || 0, tx.currency || 'USD')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                {jsonPreviewTab === 'recurring' && (
+                  <table className="w-full text-[11px] font-mono">
+                    <thead className="bg-muted/10 text-muted-foreground border-b border-border/30">
+                      <tr>
+                        <th className="text-left px-3 py-2">Nombre</th>
+                        <th className="text-left px-3 py-2">Frecuencia</th>
+                        <th className="text-left px-3 py-2">Próxima Fecha</th>
+                        <th className="text-right px-3 py-2">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {(pendingJsonPayload.recurringRules || []).slice(0, 6).map((rr: any, idx: number) => (
+                        <tr key={rr.id || idx} className="hover:bg-muted/5">
+                          <td className="px-3 py-1.5 text-foreground font-medium">{rr.name}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground capitalize">{rr.frequency || 'monthly'}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">
+                            {typeof rr.nextRunDate === 'string' ? rr.nextRunDate.slice(0, 10) : '—'}
+                          </td>
+                          <td className="px-3 py-1.5 text-right text-foreground">
+                            {formatMoney(rr.amount || 0, rr.currency || 'USD')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              {(() => {
+                const total =
+                  jsonPreviewTab === 'accounts'
+                    ? (pendingJsonPayload.accounts || []).length
+                    : jsonPreviewTab === 'transactions'
+                    ? (pendingJsonPayload.transactions || []).length
+                    : (pendingJsonPayload.recurringRules || []).length;
+                if (total <= 6) return null;
+                return (
+                  <div className="px-3 py-1.5 border-t border-border/30 bg-muted/5 text-[10px] font-mono text-muted-foreground text-right">
+                    Mostrando 6 de {total} registros
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         )}
 
