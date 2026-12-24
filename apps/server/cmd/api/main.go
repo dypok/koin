@@ -23,10 +23,12 @@ import (
 	"koin/server/internal/config"
 	"koin/server/internal/database"
 	"koin/server/internal/export"
+	"koin/server/internal/goals"
 	"koin/server/internal/middleware"
 	"koin/server/internal/profiles"
 	"koin/server/internal/recurring"
 	"koin/server/internal/response"
+	"koin/server/internal/splits"
 	"koin/server/internal/transactions"
 )
 
@@ -90,6 +92,18 @@ func main() {
 	analyticsRepo := analytics.NewRepository(db.Pool)
 	analyticsService := analytics.NewService(analyticsRepo)
 	analyticsHandler := analytics.NewHandler(analyticsService, db.Pool, func(r *http.Request) *auth.JWTClaims {
+		return middleware.GetUserClaims(r.Context())
+	})
+
+	goalRepo := goals.NewRepository(db.Pool)
+	goalService := goals.NewService(goalRepo)
+	goalHandler := goals.NewHandler(goalService, db.Pool, func(r *http.Request) *auth.JWTClaims {
+		return middleware.GetUserClaims(r.Context())
+	})
+
+	splitRepo := splits.NewRepository(db.Pool)
+	splitService := splits.NewService(splitRepo)
+	splitHandler := splits.NewHandler(splitService, db.Pool, func(r *http.Request) *auth.JWTClaims {
 		return middleware.GetUserClaims(r.Context())
 	})
 
@@ -267,6 +281,25 @@ func main() {
 		r.Get("/json", exportHandler.ExportJSON)
 		r.Post("/import/json", exportHandler.ImportJSON)
 		r.Post("/import/csv", exportHandler.ImportCSV)
+	})
+
+	// Savings Goals Subrouter (GOAL-01)
+	r.Route("/api/v1/goals", func(r chi.Router) {
+		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
+		r.Get("/", goalHandler.List)
+		r.Post("/", goalHandler.Create)
+		r.Patch("/{id}", goalHandler.Update)
+		r.Delete("/{id}", goalHandler.Delete)
+		r.Post("/{id}/contribute", goalHandler.Contribute)
+		r.Get("/{id}/contributions", goalHandler.ListContributions)
+	})
+
+	// Shared Account Splits & Settlements Subrouter (COLLAB-01)
+	r.Route("/api/v1/splits", func(r chi.Router) {
+		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
+		r.Post("/", splitHandler.CreateSplit)
+		r.Get("/account/{accountId}", splitHandler.GetAccountOverview)
+		r.Post("/settle", splitHandler.Settle)
 	})
 
 	// Frontend SPA Serving & Fallback

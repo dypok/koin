@@ -46,10 +46,10 @@ flowchart LR
 
 ## 2. Pendiente para Cerrar `v1.0.0`
 
-### A. Epic 9 — Metas de Ahorro y Colaboración Avanzada (10 SP)
-- [ ] **`GOAL-01` (5 SP) — Bolsillos / Metas de Ahorro (*Sinking Funds*):**
+### A. Epic 9 — Metas de Ahorro y Colaboración Avanzada (10 SP) *(Implementada)*
+- [x] **`GOAL-01` (5 SP) — Bolsillos / Metas de Ahorro (*Sinking Funds*):**
   - Metas virtuales vinculadas opcionalmente a una cuenta con fecha objetivo, aporte mensual sugerido, historial de aportes/retiros y barra plana de 4px.
-- [ ] **`COLLAB-01` (5 SP) — División de Gastos y Liquidación en Cuentas Compartidas:**
+- [x] **`COLLAB-01` (5 SP) — División de Gastos y Liquidación en Cuentas Compartidas:**
   - División `equal` (50/50), `percentage` (%) o `exact` (monto exacto) entre miembros de una cuenta compartida.
   - Balance neto de liquidación (*"Perfil A le debe $X a Perfil B"*) saldable en 1 toque.
 

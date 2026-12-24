@@ -300,6 +300,53 @@ LEFT JOIN koin_finance.transactions t ON t.category_id = b.category_id
 GROUP BY b.id, b.profile_id, b.category_id, c.name, c.color, b.limit_amount, b.alert_threshold_percent;
 
 -- ==============================================================================
+-- EPIC 9: SAVINGS GOALS (GOAL-01) & TRANSACTION SPLITS (COLLAB-01)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS koin_finance.savings_goals (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    profile_id uuid NOT NULL REFERENCES koin_auth.profiles(id) ON DELETE CASCADE,
+    account_id uuid REFERENCES koin_finance.accounts(id) ON DELETE SET NULL,
+    name varchar(120) NOT NULL,
+    target_amount numeric(14, 2) NOT NULL,
+    current_amount numeric(14, 2) DEFAULT '0.00' NOT NULL,
+    currency varchar(3) DEFAULT 'USD' NOT NULL,
+    target_date date,
+    icon varchar(50) DEFAULT 'PiggyBank' NOT NULL,
+    color varchar(20) DEFAULT '#10B981' NOT NULL,
+    status varchar(20) DEFAULT 'active' NOT NULL,
+    notes text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_savings_goals_profile ON koin_finance.savings_goals (profile_id, status);
+
+CREATE TABLE IF NOT EXISTS koin_finance.savings_goal_contributions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    goal_id uuid NOT NULL REFERENCES koin_finance.savings_goals(id) ON DELETE CASCADE,
+    profile_id uuid NOT NULL REFERENCES koin_auth.profiles(id) ON DELETE CASCADE,
+    amount numeric(14, 2) NOT NULL,
+    type varchar(20) DEFAULT 'deposit' NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_goal_contrib_goal ON koin_finance.savings_goal_contributions (goal_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS koin_finance.transaction_splits (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    transaction_id uuid NOT NULL REFERENCES koin_finance.transactions(id) ON DELETE CASCADE,
+    account_id uuid NOT NULL REFERENCES koin_finance.accounts(id) ON DELETE CASCADE,
+    paid_by_profile_id uuid NOT NULL REFERENCES koin_auth.profiles(id) ON DELETE CASCADE,
+    owed_by_profile_id uuid NOT NULL REFERENCES koin_auth.profiles(id) ON DELETE CASCADE,
+    amount numeric(14, 2) NOT NULL,
+    percentage numeric(5, 2),
+    is_settled boolean DEFAULT false NOT NULL,
+    settled_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tx_splits_account ON koin_finance.transaction_splits (account_id, is_settled);
+CREATE INDEX IF NOT EXISTS idx_tx_splits_tx ON koin_finance.transaction_splits (transaction_id);
+
+-- ==============================================================================
 -- SEED: koin_system.exchange_rates
 -- ==============================================================================
 INSERT INTO koin_system.exchange_rates (pair, from_currency, to_currency, rate) VALUES

@@ -309,3 +309,125 @@ export interface NetWorthHistoryPointDTO {
   liabilities: string;
   monthlyDelta: string;
 }
+
+// ------------------------------------------------------
+// Epic 9 — Savings Goals (GOAL-01) & Shared Splits (COLLAB-01)
+// ------------------------------------------------------
+
+export type SavingsGoalStatus = 'active' | 'completed' | 'archived';
+
+export interface SavingsGoalDTO {
+  id: string;
+  profileId: string;
+  accountId?: string | null;
+  accountName?: string | null;
+  name: string;
+  targetAmount: string;
+  currentAmount: string;
+  remainingAmount: string;
+  percentage: number;
+  currency: string;
+  targetDate?: string | null;
+  monthsRemaining?: number | null;
+  suggestedMonthlyContribution?: string | null;
+  icon: string;
+  color: string;
+  status: SavingsGoalStatus;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GoalContributionDTO {
+  id: string;
+  goalId: string;
+  profileId: string;
+  amount: string;
+  type: 'deposit' | 'withdraw';
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface CreateSavingsGoalInput {
+  name: string;
+  accountId?: string | null;
+  targetAmount: string;
+  initialAmount?: string;
+  currency: string;
+  targetDate?: string | null;
+  icon?: string;
+  color?: string;
+  notes?: string;
+}
+
+export interface UpdateSavingsGoalInput {
+  name?: string;
+  accountId?: string | null;
+  targetAmount?: string;
+  currency?: string;
+  targetDate?: string | null;
+  icon?: string;
+  color?: string;
+  status?: SavingsGoalStatus;
+  notes?: string | null;
+}
+
+export interface GoalContributionInput {
+  amount: string;
+  type: 'deposit' | 'withdraw';
+  note?: string;
+}
+
+export type SplitMode = 'equal' | 'percentage' | 'exact';
+
+export interface TransactionSplitDTO {
+  id: string;
+  transactionId: string;
+  accountId: string;
+  paidByProfileId: string;
+  paidByProfileName?: string | null;
+  owedByProfileId: string;
+  owedByProfileName?: string | null;
+  amount: string;
+  percentage?: string | null;
+  isSettled: boolean;
+  settledAt?: string | null;
+  transactionNote?: string | null;
+  transactionDate?: string | null;
+  createdAt: string;
+}
+
+export interface SettlementBalanceDTO {
+  fromProfileId: string;
+  fromProfileName: string;
+  toProfileId: string;
+  toProfileName: string;
+  amount: string;
+  currency: string;
+}
+
+export interface AccountSplitsOverviewDTO {
+  accountId: string;
+  currency: string;
+  balances: SettlementBalanceDTO[];
+  splits: TransactionSplitDTO[];
+}
+
+export interface SplitParticipantInput {
+  profileId: string;
+  amount?: string;
+  percentage?: number;
+}
+
+export interface CreateTransactionSplitInput {
+  transactionId: string;
+  mode: SplitMode;
+  participants: SplitParticipantInput[];
+}
+
+export interface SettleSplitInput {
+  accountId: string;
+  fromProfileId: string;
+  toProfileId: string;
+  recordTransaction?: boolean;
+}

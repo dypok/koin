@@ -582,3 +582,121 @@ type NetWorthHistoryPoint struct {
 	Liabilities  decimal.Decimal `json:"liabilities"`
 	MonthlyDelta decimal.Decimal `json:"monthlyDelta"`
 }
+
+// ------------------------------------------------------
+// Epic 9 Models (GOAL-01 & COLLAB-01)
+// ------------------------------------------------------
+
+type SavingsGoal struct {
+	ID                           uuid.UUID        `json:"id"`
+	ProfileID                    uuid.UUID        `json:"profileId"`
+	AccountID                    *uuid.UUID       `json:"accountId,omitempty"`
+	AccountName                  *string          `json:"accountName,omitempty"`
+	Name                         string           `json:"name"`
+	TargetAmount                 decimal.Decimal  `json:"targetAmount"`
+	CurrentAmount                decimal.Decimal  `json:"currentAmount"`
+	RemainingAmount              decimal.Decimal  `json:"remainingAmount"`
+	Percentage                   float64          `json:"percentage"`
+	Currency                     string           `json:"currency"`
+	TargetDate                   *string          `json:"targetDate,omitempty"`
+	MonthsRemaining              *int             `json:"monthsRemaining,omitempty"`
+	SuggestedMonthlyContribution *decimal.Decimal `json:"suggestedMonthlyContribution,omitempty"`
+	Icon                         string           `json:"icon"`
+	Color                        string           `json:"color"`
+	Status                       string           `json:"status"`
+	Notes                        *string          `json:"notes,omitempty"`
+	CreatedAt                    time.Time        `json:"createdAt"`
+	UpdatedAt                    time.Time        `json:"updatedAt"`
+}
+
+type GoalContribution struct {
+	ID        uuid.UUID       `json:"id"`
+	GoalID    uuid.UUID       `json:"goalId"`
+	ProfileID uuid.UUID       `json:"profileId"`
+	Amount    decimal.Decimal `json:"amount"`
+	Type      string          `json:"type"` // deposit, withdraw
+	Note      *string         `json:"note,omitempty"`
+	CreatedAt time.Time       `json:"createdAt"`
+}
+
+type CreateSavingsGoalRequest struct {
+	Name          string           `json:"name"`
+	AccountID     *uuid.UUID       `json:"accountId,omitempty"`
+	TargetAmount  decimal.Decimal  `json:"targetAmount"`
+	InitialAmount *decimal.Decimal `json:"initialAmount,omitempty"`
+	Currency      string           `json:"currency"`
+	TargetDate    *string          `json:"targetDate,omitempty"`
+	Icon          string           `json:"icon"`
+	Color         string           `json:"color"`
+	Notes         *string          `json:"notes,omitempty"`
+}
+
+type UpdateSavingsGoalRequest struct {
+	Name         *string          `json:"name,omitempty"`
+	AccountID    *uuid.UUID       `json:"accountId,omitempty"`
+	TargetAmount *decimal.Decimal `json:"targetAmount,omitempty"`
+	Currency     *string          `json:"currency,omitempty"`
+	TargetDate   *string          `json:"targetDate,omitempty"`
+	Icon         *string          `json:"icon,omitempty"`
+	Color        *string          `json:"color,omitempty"`
+	Status       *string          `json:"status,omitempty"`
+	Notes        *string          `json:"notes,omitempty"`
+}
+
+type GoalContributionRequest struct {
+	Amount decimal.Decimal `json:"amount"`
+	Type   string          `json:"type"` // deposit, withdraw
+	Note   *string         `json:"note,omitempty"`
+}
+
+type TransactionSplit struct {
+	ID                uuid.UUID        `json:"id"`
+	TransactionID     uuid.UUID        `json:"transactionId"`
+	AccountID         uuid.UUID        `json:"accountId"`
+	PaidByProfileID   uuid.UUID        `json:"paidByProfileId"`
+	PaidByProfileName *string          `json:"paidByProfileName,omitempty"`
+	OwedByProfileID   uuid.UUID        `json:"owedByProfileId"`
+	OwedByProfileName *string          `json:"owedByProfileName,omitempty"`
+	Amount            decimal.Decimal  `json:"amount"`
+	Percentage        *decimal.Decimal `json:"percentage,omitempty"`
+	IsSettled         bool             `json:"isSettled"`
+	SettledAt         *time.Time       `json:"settledAt,omitempty"`
+	TransactionNote   *string          `json:"transactionNote,omitempty"`
+	TransactionDate   *string          `json:"transactionDate,omitempty"`
+	CreatedAt         time.Time        `json:"createdAt"`
+}
+
+type SettlementBalance struct {
+	FromProfileID   uuid.UUID       `json:"fromProfileId"`
+	FromProfileName string          `json:"fromProfileName"`
+	ToProfileID     uuid.UUID       `json:"toProfileId"`
+	ToProfileName   string          `json:"toProfileName"`
+	Amount          decimal.Decimal `json:"amount"`
+	Currency        string          `json:"currency"`
+}
+
+type AccountSplitsOverview struct {
+	AccountID uuid.UUID           `json:"accountId"`
+	Currency  string              `json:"currency"`
+	Balances  []SettlementBalance `json:"balances"`
+	Splits    []TransactionSplit  `json:"splits"`
+}
+
+type SplitParticipantInput struct {
+	ProfileID  uuid.UUID        `json:"profileId"`
+	Amount     *decimal.Decimal `json:"amount,omitempty"`
+	Percentage *float64         `json:"percentage,omitempty"`
+}
+
+type CreateTransactionSplitRequest struct {
+	TransactionID uuid.UUID               `json:"transactionId"`
+	Mode          string                  `json:"mode"` // equal, percentage, exact
+	Participants  []SplitParticipantInput `json:"participants"`
+}
+
+type SettleSplitRequest struct {
+	AccountID         uuid.UUID `json:"accountId"`
+	FromProfileID     uuid.UUID `json:"fromProfileId"`
+	ToProfileID       uuid.UUID `json:"toProfileId"`
+	RecordTransaction bool      `json:"recordTransaction"`
+}
