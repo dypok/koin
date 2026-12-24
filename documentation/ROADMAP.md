@@ -22,7 +22,7 @@ flowchart LR
 
 ---
 
-## 1. Completado en `v1.0.0` (42 HUs — 153 SP)
+## 1. Completado en `v1.0.0` (43 HUs — 156 SP)
 
 ### Épicas Base (Épicas 1–7 — 27 / 29 HUs, 92 / 98 SP)
 - [x] **Epic 1 — Monorepo y DevOps** (`SETUP-01`, `SETUP-02`, `SETUP-03`) — 9 SP
@@ -50,7 +50,7 @@ flowchart LR
 
 ---
 
-## 2. Pendiente para Cerrar `v1.0.0` (2 HUs — 6 SP)
+## 2. Pendiente para Cerrar `v1.0.0` (1 HU — 3 SP, solo credenciales Heroku)
 
 ### A. Epic 11 — Inducción (Onboarding), Pulido Visual y UX Diaria (9 SP) *(Implementada)*
 - [x] **`ONB-01` (3 SP) — Tutorial Interactivo de Inducción Post-Registro:**
@@ -74,11 +74,11 @@ flowchart LR
 - [x] **`MOB-06` (3 SP) — App Shortcuts, Deep-Link y Lector Local de Notificaciones:** accesos directos Android (`shortcuts.xml`) a `QuickTransactionModal` y parser local de alertas bancarias.
 
 ### D. Higiene Técnica, Despliegue y QA (`DEPLOY-01`, `DEPLOY-02` — 6 SP)
-- [ ] **Alineación de versiones a `1.0.0`:** sincronizar `package.json`, `apps/server/package.json`, `apps/web/package.json`, `packages/shared/package.json` y `README.md`.
-- [ ] **Compatibilidad Capacitor Android:** alinear plugins `@capacitor/*` (`^8.x`) con `@capacitor/core` / `@capacitor/android` (`^7.6.10`).
+- [x] **Alineación de versiones a `1.0.0`:** sincronizados `package.json`, `apps/server/package.json`, `apps/web/package.json`, `packages/shared/package.json` y `README.md`.
+- [x] **Compatibilidad Capacitor Android:** alineados `@capacitor/{app,haptics,status-bar}` a `^7.x` compatibles con `@capacitor/core` / `@capacitor/android` (`^7.6.10`) y regenerado `pnpm-lock.yaml`.
 - [x] **CI/CD GitHub Actions:** workflows `.github/workflows/{ci,deploy,android}.yml` integrados en `develop` (PR #12).
-- [ ] **`DEPLOY-01` (3 SP) — Despliegue Productivo en Heroku.**
-- [ ] **`DEPLOY-02` (3 SP) — Matriz de Pruebas Funcionales y Evidencias.**
+- [ ] **`DEPLOY-01` (3 SP) — Despliegue Productivo en Heroku:** pipeline y variables documentadas; pendiente únicamente aprovisionar secretos reales (`HEROKU_API_KEY`, `HEROKU_APP_NAME`, `HEROKU_EMAIL`).
+- [x] **`DEPLOY-02` (3 SP) — Matriz de Pruebas Funcionales y Evidencias:** consolidada en `documentation/TEST_MATRIX_V1.md`.
 
 ---
 
@@ -90,5 +90,5 @@ flowchart LR
 | **Epic 11 — Onboarding & Pulido QA** | `ONB-01`, `UX-01`, `UX-02` | **9 SP** | Listo |
 | **Epic 12 — Bot WhatsApp / Telegram** | `BOT-01`, `BOT-02`, `BOT-03` | **15 SP** | Listo |
 | **Epic 10 — Móvil Avanzado y Offline** | `MOB-04`, `MOB-05`, `MOB-06` | **11 SP** | Listo |
-| **Cierre v1.0.0 — Deploy & QA** | `DEPLOY-01`, `DEPLOY-02` | **6 SP** | Pendiente |
+| **Cierre v1.0.0 — Deploy & QA** | `DEPLOY-01`, `DEPLOY-02` | **6 SP** | `DEPLOY-02` Listo / `DEPLOY-01` Listo para credenciales |
 | **TOTAL `v1.0.0`** | **44 HUs** | **159 SP** | |

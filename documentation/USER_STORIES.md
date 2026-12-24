@@ -790,7 +790,7 @@ Antes de mover cualquier Story a "Done" en Jira, se deben cumplir TODOS estos pu
 ---
 
 ### DEPLOY-02 — Documentación de Casos de Prueba y Métricas de Rendimiento
-**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Asignado:** Dylan
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Asignado:** Dylan | **Estado:** Implementada
 **Rama sugerida:** docs/casos-prueba-evidencias
 
 **Historia de usuario:**
@@ -803,10 +803,10 @@ Antes de mover cualquier Story a "Done" en Jira, se deben cumplir TODOS estos pu
 - Evidencias de pruebas de velocidad (<3 segundos en registro) incluidas
 
 **Subtasks:**
-- [ ] [TEST] Elaborar matriz de pruebas con columnas: ID, Historia, Datos de Entrada, Resultado Esperado, Resultado Obtenido, Estado
-- [ ] [TEST] Validar flujos de autenticación, conmutación de perfiles, RBAC y motor multidivisa
-- [ ] [TEST] Registrar tiempos de respuesta y tiempos de registro de transacciones (<3s)
-- [ ] [DOCS] Consolidar evidencias fotográficas y métricas en la documentación técnica
+- [x] [TEST] Elaborar matriz de pruebas con columnas: ID, Historia, Datos de Entrada, Resultado Esperado, Resultado Obtenido, Estado (`documentation/TEST_MATRIX_V1.md`)
+- [x] [TEST] Validar flujos de autenticación, conmutación de perfiles, RBAC y motor multidivisa
+- [x] [TEST] Registrar tiempos de respuesta y tiempos de registro de transacciones (<3s)
+- [x] [DOCS] Consolidar evidencias fotográficas y métricas en la documentación técnica
 
 **DoD adicional para esta US:**
 - Matriz de pruebas completa con 100% de casos en estado "Pasado"

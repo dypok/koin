@@ -147,9 +147,38 @@ Toda la arquitectura, decisiones de diseño, modelo de datos y entregables está
 
 ---
 
+## 🚀 Despliegue Rápido y Variables de Entorno
+
+### Local con Docker Compose / Contenedor Unificado
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/dypok/koin.git
+cd koin
+
+# 2. Levantar la infraestructura local
+docker compose up -d --build
+```
+
+### Producción en Heroku (`DEPLOY-01`)
+El proyecto incluye `Dockerfile`, `heroku.yml` y el workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Configura los siguientes secretos/variables:
+- **Obligatorias:** `DATABASE_URL` (Heroku Postgres), `JWT_SECRET` (mínimo 32 caracteres), `CORS_ALLOWED_ORIGINS`, `APP_BASE_URL`, `NODE_ENV=production`.
+- **Bot Telegram (opcional):** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME`.
+- **Bot WhatsApp Cloud API (opcional):** `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+- **Audio STT (opcional):** `STT_API_KEY` (o `OPENAI_API_KEY`), `STT_API_URL` (default OpenAI Whisper), `STT_MODEL` (default `whisper-1`).
+- **GitHub Actions secrets:** `HEROKU_API_KEY`, `HEROKU_APP_NAME`, `HEROKU_EMAIL`.
+
+---
+
 ## 📈 Historial de Versiones
 
-- **v0.4.3 (Actual):**
+- **v1.0.0 (Actual):**
+  - **Épica 8 (`DATA-01`, `REC-02`, `ANL-04`):** Restauración JSON con tabla de vista previa, importador CSV con presets bancarios, scheduler de recurrentes 6h + proyección 30d y gráfico de patrimonio neto.
+  - **Épica 9 (`GOAL-01`, `COLLAB-01`):** Metas de ahorro (*Sinking Funds*) y división/liquidación de gastos en cuentas compartidas.
+  - **Épica 10 (`MOB-04`..`MOB-06`):** Desbloqueo biométrico con respaldo PIN, cola offline-first idempotente (`client_tx_id`), App Shortcuts Android y lector local de alertas bancarias.
+  - **Épica 11 (`ONB-01`, `UX-01`, `UX-02`):** Tour interactivo de inducción post-registro, hardening móvil/visual QA y mejoras diarias (edición de movimientos, búsqueda por categoría/cuenta, alerta de sobregiro).
+  - **Épica 12 (`BOT-01`..`BOT-03`):** Bot de WhatsApp y Telegram con vinculación OTP, parser NLU en español, soporte Whisper STT, alertas proactivas 80%/100%, recordatorios diarios y simulador interactivo web.
+  - **`FX-01` y CI/CD:** Tasas de cambio diarias automáticas (23 pares), edición manual, toggle de conversión en vivo, GitHub Actions CI/CD, matriz de pruebas (`TEST_MATRIX_V1.md`) y alineación Capacitor `v7.x`.
+- **v0.4.3:**
   - Aislamiento completo y delimitación de esquemas PostgreSQL bajo el namespace `koin_*` (`koin_auth`, `koin_finance`, `koin_analytics`, `koin_system`).
   - Capacidad multi-aplicación compartiendo la misma base de datos sin colisión de nombres.
   - Actualización atómica de repositorios Go, parámetros `search_path`, triggers y vistas analíticas.
