@@ -515,3 +515,70 @@ type ExportBackupData struct {
 	RecurringRules []RecurringRule `json:"recurringRules"`
 	Transactions   []Transaction   `json:"transactions"`
 }
+
+// ------------------------------------------------------
+// Epic 8 Models (DATA-01, REC-02, ANL-04)
+// ------------------------------------------------------
+
+type JSONImportSummary struct {
+	AccountsImported     int `json:"accountsImported"`
+	CategoriesImported   int `json:"categoriesImported"`
+	BudgetsImported      int `json:"budgetsImported"`
+	RecurringImported    int `json:"recurringImported"`
+	TransactionsImported int `json:"transactionsImported"`
+	TransactionsSkipped  int `json:"transactionsSkipped"`
+}
+
+type CSVImportRow struct {
+	Date         string `json:"date"`
+	Amount       string `json:"amount"`
+	Type         string `json:"type"` // expense, income
+	Note         string `json:"note,omitempty"`
+	CategoryID   string `json:"categoryId,omitempty"`
+	CategoryName string `json:"categoryName,omitempty"`
+}
+
+type CSVImportRequest struct {
+	AccountID uuid.UUID      `json:"accountId"`
+	Rows      []CSVImportRow `json:"rows"`
+}
+
+type CSVImportSummary struct {
+	ImportedCount     int `json:"importedCount"`
+	SkippedDuplicates int `json:"skippedDuplicates"`
+	ErrorCount        int `json:"errorCount"`
+}
+
+type ProjectedOccurrence struct {
+	RuleID            uuid.UUID       `json:"ruleId"`
+	Name              string          `json:"name"`
+	Type              string          `json:"type"`
+	Amount            decimal.Decimal `json:"amount"`
+	Currency          string          `json:"currency"`
+	BaseAmount        decimal.Decimal `json:"baseAmount"`
+	DueDate           string          `json:"dueDate"`
+	AccountName       *string         `json:"accountName,omitempty"`
+	CategoryName      *string         `json:"categoryName,omitempty"`
+	IsInstallment     bool            `json:"isInstallment"`
+	NextInstallment   *int            `json:"nextInstallment,omitempty"`
+	TotalInstallments *int            `json:"totalInstallments,omitempty"`
+}
+
+type RecurringProjection struct {
+	Days                 int                   `json:"days"`
+	Currency             string                `json:"currency"`
+	CurrentBalance       decimal.Decimal       `json:"currentBalance"`
+	ProjectedIncome      decimal.Decimal       `json:"projectedIncome"`
+	ProjectedExpense     decimal.Decimal       `json:"projectedExpense"`
+	ProjectedNet         decimal.Decimal       `json:"projectedNet"`
+	ProjectedFreeBalance decimal.Decimal       `json:"projectedFreeBalance"`
+	Items                []ProjectedOccurrence `json:"items"`
+}
+
+type NetWorthHistoryPoint struct {
+	MonthPeriod  string          `json:"monthPeriod"`
+	NetWorth     decimal.Decimal `json:"netWorth"`
+	Assets       decimal.Decimal `json:"assets"`
+	Liabilities  decimal.Decimal `json:"liabilities"`
+	MonthlyDelta decimal.Decimal `json:"monthlyDelta"`
+}

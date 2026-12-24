@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   RecurringRuleDTO,
+  RecurringProjectionDTO,
   CreateRecurringRuleInput,
   UpdateRecurringRuleInput,
   TransactionDTO,
@@ -9,10 +10,13 @@ import { apiRequest } from '../lib/api';
 
 interface RecurringState {
   rules: RecurringRuleDTO[];
+  projection: RecurringProjectionDTO | null;
   isLoading: boolean;
+  isLoadingProjection: boolean;
   error: string | null;
 
   fetchRules: (profileId?: string, status?: string) => Promise<void>;
+  fetchProjection: (days?: number, profileId?: string) => Promise<RecurringProjectionDTO | null>;
   createRule: (data: CreateRecurringRuleInput, profileId?: string) => Promise<RecurringRuleDTO>;
   updateRule: (id: string, data: UpdateRecurringRuleInput) => Promise<RecurringRuleDTO>;
   deleteRule: (id: string) => Promise<void>;
@@ -23,7 +27,9 @@ interface RecurringState {
 
 export const useRecurringStore = create<RecurringState>((set, get) => ({
   rules: [],
+  projection: null,
   isLoading: false,
+  isLoadingProjection: false,
   error: null,
 
   fetchRules: async (profileId?: string, status?: string) => {
@@ -40,6 +46,20 @@ export const useRecurringStore = create<RecurringState>((set, get) => ({
       set({ rules: res.data || [], isLoading: false });
     } catch (err: any) {
       set({ error: err.message || 'Error al obtener compromisos recurrentes', isLoading: false });
+    }
+  },
+
+  fetchProjection: async (days = 30, profileId?: string) => {
+    set({ isLoadingProjection: true });
+    try {
+      const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
+      const res = await apiRequest<any>(`/recurring/projection?days=${days}`, { headers });
+      const proj = (res?.data || res) as RecurringProjectionDTO;
+      set({ projection: proj, isLoadingProjection: false });
+      return proj;
+    } catch (err: any) {
+      set({ isLoadingProjection: false });
+      return null;
     }
   },
 

@@ -226,6 +226,7 @@ func main() {
 		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
 		r.Get("/", recurringHandler.List)
 		r.Post("/", recurringHandler.Create)
+		r.Get("/projection", recurringHandler.GetProjection)
 		r.Post("/process-due", recurringHandler.ProcessDue)
 		r.Get("/{id}", recurringHandler.GetByID)
 		r.Patch("/{id}", recurringHandler.Update)
@@ -250,19 +251,22 @@ func main() {
 		r.Delete("/{id}", budgetHandler.Delete)
 	})
 
-	// Analytics Subrouter (ANL-01, ANL-02)
+	// Analytics Subrouter (ANL-01, ANL-02, ANL-04)
 	r.Route("/api/v1/analytics", func(r chi.Router) {
 		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
 		r.Get("/summary", analyticsHandler.GetSummary)
 		r.Get("/categories", analyticsHandler.GetCategoryExpenses)
 		r.Get("/cashflow", analyticsHandler.GetMonthlyCashflow)
+		r.Get("/networth-history", analyticsHandler.GetNetWorthHistory)
 	})
 
-	// Export Subrouter (ANL-03)
+	// Export & Import Subrouter (ANL-03, DATA-01)
 	r.Route("/api/v1/export", func(r chi.Router) {
 		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
 		r.Get("/csv", exportHandler.ExportCSV)
 		r.Get("/json", exportHandler.ExportJSON)
+		r.Post("/import/json", exportHandler.ImportJSON)
+		r.Post("/import/csv", exportHandler.ImportCSV)
 	})
 
 	// Frontend SPA Serving & Fallback
@@ -355,6 +359,37 @@ func main() {
 				return
 			case <-ticker.C:
 				syncOnce()
+			}
+		}
+	}()
+
+	// Background recurring commitments scheduler (REC-02)
+	go func() {
+		processDueOnce := func() {
+			ctx, cancel := context.WithTimeout(fxCtx, 30*time.Second)
+			defer cancel()
+			if applied, err := recurringService.ProcessDue(ctx); err != nil {
+				log.Printf("[Koin Recurring] Warning: auto-process due rules failed: %v", err)
+			} else if applied > 0 {
+				log.Printf("[Koin Recurring] Auto-applied %d due recurring rules", applied)
+			}
+		}
+
+		select {
+		case <-fxCtx.Done():
+			return
+		case <-time.After(5 * time.Second):
+			processDueOnce()
+		}
+
+		ticker := time.NewTicker(6 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-fxCtx.Done():
+				return
+			case <-ticker.C:
+				processDueOnce()
 			}
 		}
 	}()

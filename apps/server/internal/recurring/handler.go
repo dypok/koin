@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -246,4 +247,28 @@ func (h *Handler) ProcessDue(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, http.StatusOK, "Procesamiento de reglas periódicas completado", map[string]interface{}{
 		"appliedCount": count,
 	})
+}
+
+// GetProjection returns the projected cashflow for the next N days (default 30).
+func (h *Handler) GetProjection(w http.ResponseWriter, r *http.Request) {
+	profileID, err := h.getAuthenticatedProfile(r)
+	if err != nil {
+		response.Error(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+
+	days := 30
+	if dStr := r.URL.Query().Get("days"); dStr != "" {
+		if parsed, err := strconv.Atoi(dStr); err == nil && parsed >= 7 && parsed <= 90 {
+			days = parsed
+		}
+	}
+
+	proj, err := h.service.GetProjection(r.Context(), profileID, days)
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "Error al calcular la proyección de flujo")
+		return
+	}
+
+	response.Success(w, http.StatusOK, "Proyección de flujo calculada", proj)
 }

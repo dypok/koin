@@ -76,15 +76,15 @@ Objetivo: dejar Koin estable, desplegado en producción, con gestión completa d
 
 ## 3. Evolución Post-v1.0 — HUs Faltantes (Épicas 8–10)
 
-### Fase v1.1.0 — Epic 8: Soberanía de Datos y Automatización (11 SP)
-- [ ] **`DATA-01` (5 SP) — Restauración JSON e Importador CSV Bancario:**
+### Fase v1.1.0 — Epic 8: Soberanía de Datos y Automatización (11 SP) *(Implementada)*
+- [x] **`DATA-01` (5 SP) — Restauración JSON e Importador CSV Bancario:**
   - Restaurar un backup JSON completo de perfil dentro de una transacción SQL atómica.
-  - Importar extractos CSV (Bancolombia, Nu, Nequi, BBVA, Revolut) con mapeo de columnas y deduplicación por hash (`fecha + monto + nota`).
-- [ ] **`REC-02` (3 SP) — Scheduler Automático de Recurrentes y Proyección 30 Días:**
-  - Worker diario en Go que ejecute `process-due` automáticamente.
-  - Vista de flujo proyectado a 30 días mostrando el saldo libre real tras compromisos fijos y cuotas.
-- [ ] **`ANL-04` (3 SP) — Evolución Histórica de Patrimonio Neto:**
-  - Gráfico de línea en Recharts con activos menos deudas/tarjetas consolidado en la moneda base del perfil.
+  - Importar extractos CSV (Bancolombia, Nu, Nequi, BBVA, Revolut) con mapeo de columnas y deduplicación por fecha, monto y nota.
+- [x] **`REC-02` (3 SP) — Scheduler Automático de Recurrentes y Proyección 30 Días:**
+  - Worker cada 6h en Go que ejecuta `process-due` automáticamente.
+  - Vista de flujo proyectado (15d / 30d / 60d) mostrando el saldo libre real tras compromisos fijos y cuotas.
+- [x] **`ANL-04` (3 SP) — Evolución Histórica de Patrimonio Neto:**
+  - Gráfico de área/línea en Recharts con activos menos deudas/tarjetas consolidado en la moneda base del perfil (6M / 12M).
 
 ### Fase v1.2.0 — Epic 9: Metas de Ahorro y Colaboración Avanzada (10 SP)
 - [ ] **`GOAL-01` (5 SP) — Bolsillos / Metas de Ahorro (*Sinking Funds*):**

@@ -135,3 +135,27 @@ func (h *Handler) GetMonthlyCashflow(w http.ResponseWriter, r *http.Request) {
 
 	response.JSON(w, http.StatusOK, items)
 }
+
+// GetNetWorthHistory returns historical net worth evolution (assets - liabilities).
+func (h *Handler) GetNetWorthHistory(w http.ResponseWriter, r *http.Request) {
+	profileID, err := h.getAuthenticatedProfile(r)
+	if err != nil {
+		response.Error(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+
+	months := 6
+	if mStr := r.URL.Query().Get("months"); mStr != "" {
+		if parsed, err := strconv.Atoi(mStr); err == nil && parsed >= 2 && parsed <= 24 {
+			months = parsed
+		}
+	}
+
+	items, err := h.service.GetNetWorthHistory(r.Context(), profileID, months)
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "Error al calcular la evolución del patrimonio neto")
+		return
+	}
+
+	response.JSON(w, http.StatusOK, items)
+}

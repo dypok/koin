@@ -3,6 +3,7 @@ import {
   AnalyticsSummaryDTO,
   CategoryExpenseItemDTO,
   MonthlyCashflowItemDTO,
+  NetWorthHistoryPointDTO,
 } from '@koin/shared';
 import { apiRequest } from '../lib/api';
 
@@ -10,16 +11,19 @@ interface AnalyticsState {
   summary: AnalyticsSummaryDTO | null;
   categoryExpenses: CategoryExpenseItemDTO[];
   cashflow: MonthlyCashflowItemDTO[];
+  netWorthHistory: NetWorthHistoryPointDTO[];
   selectedMonth: string;
   isLoadingSummary: boolean;
   isLoadingCategories: boolean;
   isLoadingCashflow: boolean;
+  isLoadingNetWorth: boolean;
   error: string | null;
 
   setSelectedMonth: (month: string) => void;
   fetchSummary: (profileId?: string, month?: string) => Promise<AnalyticsSummaryDTO | null>;
   fetchCategoryExpenses: (month?: string, profileId?: string) => Promise<CategoryExpenseItemDTO[]>;
   fetchCashflow: (months?: number, profileId?: string) => Promise<MonthlyCashflowItemDTO[]>;
+  fetchNetWorthHistory: (months?: number, profileId?: string) => Promise<NetWorthHistoryPointDTO[]>;
   clearError: () => void;
 }
 
@@ -34,10 +38,12 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
   summary: null,
   categoryExpenses: [],
   cashflow: [],
+  netWorthHistory: [],
   selectedMonth: getCurrentMonthString(),
   isLoadingSummary: false,
   isLoadingCategories: false,
   isLoadingCashflow: false,
+  isLoadingNetWorth: false,
   error: null,
   setSelectedMonth: (month: string) => {
     set({ selectedMonth: month });
@@ -89,6 +95,24 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       return items;
     } catch (err: any) {
       set({ error: err.message || 'Error al obtener flujo de caja', isLoadingCashflow: false });
+      return [];
+    }
+  },
+
+  fetchNetWorthHistory: async (months = 6, profileId?: string) => {
+    set({ isLoadingNetWorth: true, error: null });
+    try {
+      const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
+      const endpoint = `/analytics/networth-history?months=${months}`;
+      const res = await apiRequest<any>(endpoint, { headers });
+      const items: NetWorthHistoryPointDTO[] = Array.isArray(res) ? res : res?.data || [];
+      set({ netWorthHistory: items, isLoadingNetWorth: false });
+      return items;
+    } catch (err: any) {
+      set({
+        error: err.message || 'Error al obtener evolución de patrimonio neto',
+        isLoadingNetWorth: false,
+      });
       return [];
     }
   },

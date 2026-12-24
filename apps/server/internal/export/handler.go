@@ -253,7 +253,7 @@ func (h *Handler) ExportJSON(w http.ResponseWriter, r *http.Request) {
 
 	backupData := models.ExportBackupData{
 		ExportedAt:     time.Now().UTC(),
-		Version:        "0.6.0",
+		Version:        "0.7.0",
 		Profile:        *prof,
 		Accounts:       plainAccounts,
 		Categories:     plainCategories,

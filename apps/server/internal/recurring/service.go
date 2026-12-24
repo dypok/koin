@@ -126,3 +126,8 @@ func (s *Service) ProcessDue(ctx context.Context) (int, error) {
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 	return s.repo.ProcessDueRules(ctx, today)
 }
+
+// GetProjection returns the projected cashflow over the next N days.
+func (s *Service) GetProjection(ctx context.Context, profileID uuid.UUID, days int) (*models.RecurringProjection, error) {
+	return s.repo.GetProjection(ctx, profileID, days)
+}

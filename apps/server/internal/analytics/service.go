@@ -26,3 +26,7 @@ func (s *Service) GetCategoryExpenses(ctx context.Context, profileID uuid.UUID, 
 func (s *Service) GetMonthlyCashflow(ctx context.Context, profileID uuid.UUID, months int) ([]models.MonthlyCashflowItem, error) {
 	return s.repo.GetMonthlyCashflow(ctx, profileID, months)
 }
+
+func (s *Service) GetNetWorthHistory(ctx context.Context, profileID uuid.UUID, months int) ([]models.NetWorthHistoryPoint, error) {
+	return s.repo.GetNetWorthHistory(ctx, profileID, months)
+}
