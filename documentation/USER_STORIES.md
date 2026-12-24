@@ -813,15 +813,163 @@ Antes de mover cualquier Story a "Done" en Jira, se deben cumplir TODOS estos pu
 
 ---
 
+### FX-01 — Divisa Base, Tasas del Día y Conversión Activa
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Asignado:** Dylan
+**Estado:** Implementada (`v1.0.0`)
+
+**Historia de usuario:**
+> "Como usuario multidivisa, quiero cambiar mi moneda base y activar tasas de cambio del día desde Configuración,
+> para visualizar mi patrimonio consolidado real y recalcular históricos cuando cambie de país o divisa."
+
+**Subtasks:**
+- [x] [BACKEND] Endpoints `POST /api/v1/currencies/rates/sync`, `PUT /api/v1/currencies/rates` y worker cada 12h contra `open.er-api.com`
+- [x] [BACKEND] Recálculo transaccional opcional de `base_amount` y presupuestos al cambiar `baseCurrency`
+- [x] [FRONTEND] Pestaña `Divisas y Tasas` en `SettingsHub` con conversor rápido y edición manual de tasas
+- [x] [FRONTEND] Toggle `Conversión del día` y equivalentes en vivo en `AccountsView`
+
+---
+
+## 🟤 EPIC 8 — Soberanía de datos y automatización
+`v1.0.0 · Completada`
+
+### DATA-01 — Restauración JSON e Importador CSV Bancario
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [BACKEND] `POST /api/v1/export/import/json` (transacción atómica con remapeo de IDs y recálculo de saldos)
+- [x] [BACKEND] `POST /api/v1/export/import/csv` (deduplicación por fecha, monto y nota)
+- [x] [FRONTEND] Restauración JSON con KPI strip + tabla de vista previa y confirmación
+- [x] [FRONTEND] Importador CSV con presets (`Genérico`, `Bancolombia`, `Nu`, `Nequi`, `BBVA`, `Revolut`) y mapeo de columnas
+
+### REC-02 — Scheduler Automático de Recurrentes y Proyección 30 Días
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [BACKEND] Worker cada 6h en Go ejecutando `ProcessDue`
+- [x] [BACKEND] `GET /api/v1/recurring/projection?days=30`
+- [x] [FRONTEND] Panel `Flujo Proyectado` (`15d` / `30d` / `60d`) en `TransactionsView`
+
+### ANL-04 — Evolución Histórica de Patrimonio Neto
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Implementada
+- [x] [BACKEND] `GET /api/v1/analytics/networth-history?months=6`
+- [x] [FRONTEND] Gráfico `NetWorthLineChart` (`6M` / `12M`) en `HomeDashboardView`
+
+---
+
+## 🩵 EPIC 9 — Metas de ahorro y colaboración avanzada
+`v1.0.0 · Completada`
+
+### GOAL-01 — Bolsillos y Metas de Ahorro (*Sinking Funds*)
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [BD] Tablas `savings_goals` y `savings_goal_contributions` con auto-migración idempotente
+- [x] [BACKEND] Módulo Go `/api/v1/goals` con aportes/retiros atómicos y cálculo de aporte mensual sugerido
+- [x] [FRONTEND] `GoalsView`, `GoalModal`, `goalStore` y ruta `/goals`
+
+### COLLAB-01 — División de Gastos y Liquidación en Cuentas Compartidas
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Implementada
+- [x] [BD] Tabla `transaction_splits` con auto-migración idempotente
+- [x] [BACKEND] Módulo Go `/api/v1/splits` (`equal`, `percentage`, `exact`, saldos netos y liquidación en 1 toque)
+- [x] [FRONTEND] `AccountSplitsModal` integrado en `AccountsView`
+
+---
+
+## ⚫ EPIC 10 — Móvil nativo avanzado y offline-first
+`v1.0.0 · Pendiente`
+
+### MOB-04 — Biometría Nativa Android (Huella / Rostro)
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Pendiente
+- [ ] [FRONTEND] Integrar plugin biométrico conectado a la columna `use_biometrics` en `koin_auth.profiles`
+- [ ] [FRONTEND] Fallback automático a PIN si el dispositivo no soporta biometría o falla
+
+### MOB-05 — Modo Offline-First con Cola de Sincronización
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+- [ ] [BD/BACKEND] Campo `client_tx_id` idempotente en `koin_finance.transactions`
+- [ ] [FRONTEND] Cola local (`IndexedDB` / Capacitor) con reintento automático y estado de sincronización
+
+### MOB-06 — App Shortcuts, Quick Tile y Lector Local de Notificaciones
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Pendiente
+- [ ] [ANDROID] App Shortcut / Quick Tile abriendo directo `QuickEntryPad`
+- [ ] [ANDROID] Lector local opcional de notificaciones bancarias para pre-llenar monto y comercio
+
+---
+
+## 🟡 EPIC 11 — Inducción (Onboarding), pulido visual y UX diaria
+`v1.0.0 · Pendiente (basada en Auditoría QA E2E)`
+
+### ONB-01 — Tutorial Interactivo de Inducción Post-Registro
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Pendiente
+- [ ] [FRONTEND] Flujo guiado de 4 pasos post-registro (`Perfil/Divisa Base` → `Saldos Iniciales` → `Registro 2 Toques` → `Control Proactivo`)
+- [ ] [FRONTEND] Botón `Omitir tutorial`, soporte `Escape`/`Enter` y opción `Repetir tutorial` en Configuración
+- [ ] [BACKEND/FRONTEND] Persistencia de estado completado por perfil
+
+### UX-01 — Hardening Móvil, Reactividad y Pulido Visual (QA P0/P1)
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Alta | **Estado:** Pendiente
+- [ ] [FRONTEND] Refrescar reactivamente `ProjectedCashflowPanel` al crear/editar compromisos
+- [ ] [FRONTEND] Fijar barra de navegación inferior en móvil (`fixed bottom-0`) + `pb-20` en contenido
+- [ ] [FRONTEND] Corregir overflow horizontal en `/goals` y truncamiento en `/budgets` en `390x844`
+- [ ] [FRONTEND] Corregir desfase `"Ayer"` (UTC vs local), traducción de tipos en `/home`, colores repetidos en dona y doble signo en `AccountModal`
+- [ ] [FRONTEND] Eliminar jerga técnica y strings en inglés, mejorar contraste de botones deshabilitados y `Coral + Claro`, ocultar spinners numéricos y ajustar tabs de `/settings` en `1280x800`
+
+### UX-02 — Mejoras de Experiencia para el Uso Diario
+**Tipo:** Story | **SP:** 3 | **Prioridad:** Media | **Estado:** Pendiente
+- [ ] [FRONTEND] Edición directa de movimientos y búsqueda por categoría/cuenta en `/transactions`
+- [ ] [FRONTEND] Aviso de sobregiro en cuentas efectivo/débito (sin bloquear tarjetas de crédito)
+- [ ] [FRONTEND] Tasa redondeada con decimales exactos en tooltip y flujo guiado de pago de tarjeta de crédito
+- [ ] [FRONTEND] Footer sticky y cierre por `Escape` en modales extensos
+
+---
+
+## 🟢 EPIC 12 — Asistente conversacional WhatsApp / Telegram (Audio y Texto)
+`v1.0.0 · Pendiente`
+
+### BOT-01 — Vinculación Segura OTP / Deep-Link y Gateway Webhook
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+
+**Historia de usuario:**
+> "Como usuario de Koin, quiero vincular mi cuenta de WhatsApp o Telegram mediante un código OTP o deep-link seguro,
+> para operar mis finanzas sin abrir la app con aislamiento total por perfil."
+
+- [ ] [BD] Tabla `koin_auth.bot_links` (`id`, `user_id`, `active_profile_id`, `provider` `'telegram'|'whatsapp'`, `external_chat_id`, `otp_code`, `expires_at`, `verified_at`)
+- [ ] [BACKEND] Endpoints `/api/v1/bot/link-code` (genera OTP temporal) y webhooks firmados `/api/v1/webhooks/telegram` y `/api/v1/webhooks/whatsapp`
+- [ ] [BACKEND] Resolución de perfil activo, cuentas disponibles, categorías y presupuestos del usuario vinculado
+- [ ] [FRONTEND] Sección `Bot WhatsApp / Telegram` en Configuración con generación de código/QR y botón para desvincular
+
+### BOT-02 — Registro Multimodal por Texto y Notas de Voz (Audio STT + NLU)
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+
+**Historia de usuario:**
+> "Como usuario en movimiento, quiero enviar un texto o una nota de voz como 'gasté 35 mil en almuerzo con Nu' al bot,
+> para que detecte monto, divisa, cuenta y categoría automáticamente y me permita confirmar o corregir con botones."
+
+- [ ] [BACKEND] Descarga segura y transcripción Speech-to-Text (STT) de notas de voz (`.ogg`/`.opus`/`.m4a`)
+- [ ] [BACKEND] Parser estructurado (NLU/LLM con fallback regex determinístico) que extrae `type`, `amount`, `currency`, `accountHint`, `categoryHint`, `note` y `date`
+- [ ] [FRONTEND/BOT] Mensaje interactivo con botones inline (`Confirmar`, `Cambiar cuenta`, `Cambiar categoría`, `Cancelar`) y botón `Deshacer` (5 min) tras guardar
+- [ ] [BACKEND] Soporte para transferencias (`"pasé 200 mil de Bancolombia a Efectivo"`) y cambio rápido de perfil activo
+
+### BOT-03 — Uso Completo de la App en el Bot y Alertas Proactivas
+**Tipo:** Story | **SP:** 5 | **Prioridad:** Alta | **Estado:** Pendiente
+
+**Historia de usuario:**
+> "Como usuario diario, quiero consultar saldos, presupuestos, metas y recibir alertas automáticas desde WhatsApp/Telegram,
+> para mantener control total de mis finanzas desde el chat."
+
+- [ ] [BOT] Menú y comandos interactivos: `/saldos`, `/resumen`, `/presupuestos`, `/metas`, `/proximos`, `/perfil`, `/ultimo`
+- [ ] [BACKEND] Alertas proactivas automáticas al alcanzar **80% / 100%** de un presupuesto tras registrar un gasto (en app o por bot)
+- [ ] [BACKEND] Recordatorios diarios de compromisos y cuotas próximas (integrado al scheduler `REC-02`) con botón `Registrar pago ahora`
+- [ ] [BACKEND] Respuesta rápida de clasificación para gastos ambiguos y resumen semanal automático opcional
+
+---
+
 ## 📊 Resumen del Backlog Jira-Ready de Koin
 
-| Épica | Sprint | Stories | SP Total | Color Jira |
+| Épica | Release | Stories | SP Total | Color Jira |
 |---|---|:---:|:---:|---|
-| **Epic 1 — Configuración técnica, Monorepo y DevOps** | Sprint 0 | 3 | 9 | Amarillo |
-| **Epic 2 — Autenticación y cuentas titulares** | Sprint 1 | 3 | 8 | Morado |
-| **Epic 3 — Perfiles independientes y personalización visual** | Sprint 1 | 4 | 18 | Naranja |
-| **Epic 4 — Cuentas financieras y colaboración (RBAC)** | Sprint 1 | 4 | 13 | Celeste |
-| **Epic 5 — Registro financiero ultrarrápido (<3s) y multidivisa** | Sprint 2 | 5 | 21 | Verde |
-| **Epic 6 — Presupuestos, analíticas y exportación de datos** | Sprint 2 | 5 | 16 | Índigo |
-| **Epic 7 — Experiencia nativa Android y despliegue en Heroku** | Sprint 2 | 5 | 13 | Rojo |
-| **TOTAL GENERAL** | | **29** | **98** | |
+| **Epic 1 — Configuración técnica, Monorepo y DevOps** | v1.0.0 | 3 | 9 | Amarillo |
+| **Epic 2 — Autenticación y cuentas titulares** | v1.0.0 | 3 | 8 | Morado |
+| **Epic 3 — Perfiles independientes y personalización visual** | v1.0.0 | 4 | 18 | Naranja |
+| **Epic 4 — Cuentas financieras y colaboración (RBAC)** | v1.0.0 | 4 | 13 | Celeste |
+| **Epic 5 — Registro financiero ultrarrápido (<3s) y multidivisa** | v1.0.0 | 5 | 21 | Verde |
+| **Epic 6 — Presupuestos, analíticas y exportación de datos** | v1.0.0 | 5 | 16 | Índigo |
+| **Epic 7 — Experiencia nativa Android, FX-01 y despliegue** | v1.0.0 | 6 | 18 | Rojo |
+| **Epic 8 — Soberanía de datos y automatización** | v1.0.0 | 3 | 11 | Marrón |
+| **Epic 9 — Metas de ahorro y colaboración avanzada** | v1.0.0 | 2 | 10 | Turquesa |
+| **Epic 10 — Móvil nativo avanzado y offline-first** | v1.0.0 | 3 | 11 | Negro |
+| **Epic 11 — Inducción (Onboarding), pulido visual y UX diaria** | v1.0.0 | 3 | 9 | Amarillo |
+| **Epic 12 — Asistente conversacional WhatsApp / Telegram** | v1.0.0 | 3 | 15 | Verde |
+| **TOTAL GENERAL** | | **44** | **159** | |
