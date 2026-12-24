@@ -15,6 +15,7 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyDefinition> = {
   GBP: { code: 'GBP', name: 'British Pound', symbol: '£', decimals: 2 },
   PEN: { code: 'PEN', name: 'Sol Peruano', symbol: 'S/', decimals: 2 },
   CLP: { code: 'CLP', name: 'Peso Chileno', symbol: '$', decimals: 0 },
+  CAD: { code: 'CAD', name: 'Dólar Canadiense', symbol: 'CA$', decimals: 2 },
 };
 
 export const SUPPORTED_CURRENCY_CODES = Object.keys(SUPPORTED_CURRENCIES) as [string, ...string[]];

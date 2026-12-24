@@ -29,6 +29,7 @@ interface AuthState {
       name?: string;
       avatarIcon?: string;
       baseCurrency?: string;
+      recalculateHistory?: boolean;
       themeConfig?: any;
       pin?: string;
       useBiometrics?: boolean;

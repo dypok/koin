@@ -169,7 +169,7 @@ func (r *Repository) GetCategoryExpenses(ctx context.Context, profileID uuid.UUI
 	}
 	defer rows.Close()
 
-	var items []models.CategoryExpenseItem
+	items := make([]models.CategoryExpenseItem, 0)
 	totalAll := decimal.Zero
 
 	for rows.Next() {

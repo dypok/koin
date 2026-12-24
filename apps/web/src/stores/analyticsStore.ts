@@ -50,7 +50,7 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
       const endpoint = `/analytics/summary?month=${encodeURIComponent(targetMonth)}`;
       const res = await apiRequest<any>(endpoint, { headers });
-      const summary: AnalyticsSummaryDTO = res.data || res;
+      const summary: AnalyticsSummaryDTO = res?.data || res;
       set({ summary, isLoadingSummary: false });
       return summary;
     } catch (err: any) {
@@ -66,7 +66,7 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
       const endpoint = `/analytics/categories?month=${encodeURIComponent(targetMonth)}`;
       const res = await apiRequest<any>(endpoint, { headers });
-      const items: CategoryExpenseItemDTO[] = Array.isArray(res) ? res : res.data || [];
+      const items: CategoryExpenseItemDTO[] = Array.isArray(res) ? res : res?.data || [];
       set({ categoryExpenses: items, isLoadingCategories: false });
       return items;
     } catch (err: any) {
@@ -84,7 +84,7 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
       const endpoint = `/analytics/cashflow?months=${months}`;
       const res = await apiRequest<any>(endpoint, { headers });
-      const items: MonthlyCashflowItemDTO[] = Array.isArray(res) ? res : res.data || [];
+      const items: MonthlyCashflowItemDTO[] = Array.isArray(res) ? res : res?.data || [];
       set({ cashflow: items, isLoadingCashflow: false });
       return items;
     } catch (err: any) {

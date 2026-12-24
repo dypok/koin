@@ -252,7 +252,7 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID, sta
 	}
 	defer rows.Close()
 
-	var rules []models.RecurringRule
+	rules := make([]models.RecurringRule, 0)
 	for rows.Next() {
 		var rule models.RecurringRule
 		err := rows.Scan(

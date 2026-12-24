@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/shopspring/decimal"
 
 	"koin/server/internal/models"
 )
@@ -47,7 +48,7 @@ func (r *Repository) FindProfilesByUserID(ctx context.Context, userID uuid.UUID)
 	}
 	defer rows.Close()
 
-	var profiles []models.Profile
+	profiles := make([]models.Profile, 0)
 	for rows.Next() {
 		var p models.Profile
 		err := rows.Scan(
@@ -236,6 +237,36 @@ func (r *Repository) CreateProfileWithSeed(ctx context.Context, userID uuid.UUID
 	return &newProfile, nil
 }
 
+func (r *Repository) getRateTx(ctx context.Context, tx pgx.Tx, from, to string) decimal.Decimal {
+	from = strings.ToUpper(strings.TrimSpace(from))
+	to = strings.ToUpper(strings.TrimSpace(to))
+
+	if from == "" || to == "" || from == to {
+		return decimal.NewFromInt(1)
+	}
+
+	var rate decimal.Decimal
+	query := `SELECT rate FROM koin_system.exchange_rates WHERE from_currency = $1 AND to_currency = $2`
+	if err := tx.QueryRow(ctx, query, from, to).Scan(&rate); err == nil && !rate.IsZero() {
+		return rate
+	}
+
+	var invRate decimal.Decimal
+	if err := tx.QueryRow(ctx, query, to, from).Scan(&invRate); err == nil && !invRate.IsZero() {
+		return decimal.NewFromInt(1).DivRound(invRate, 6)
+	}
+
+	if from != "USD" && to != "USD" {
+		rateFromUSD := r.getRateTx(ctx, tx, from, "USD")
+		rateUSDTo := r.getRateTx(ctx, tx, "USD", to)
+		if !rateFromUSD.IsZero() && !rateUSDTo.IsZero() {
+			return rateFromUSD.Mul(rateUSDTo).Round(6)
+		}
+	}
+
+	return decimal.NewFromInt(1)
+}
+
 func (r *Repository) UpdateProfile(ctx context.Context, userID uuid.UUID, profileID uuid.UUID, req models.UpdateProfileRequest, pinHash *string) (*models.Profile, error) {
 	setClauses := []string{"updated_at = NOW()"}
 	args := []any{profileID, userID}
@@ -286,6 +317,99 @@ func (r *Repository) UpdateProfile(ctx context.Context, userID uuid.UUID, profil
 		WHERE id = $1 AND user_id = $2
 		RETURNING id, user_id, name, avatar_icon, theme_config, base_currency, has_pin, pin_digits, failed_attempts, locked_until, use_biometrics, created_at, updated_at
 	`, strings.Join(setClauses, ", "))
+
+	if req.BaseCurrency != nil && strings.TrimSpace(*req.BaseCurrency) != "" && req.RecalculateHistory != nil && *req.RecalculateHistory {
+		tx, err := r.pool.Begin(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to begin profile update transaction: %w", err)
+		}
+		defer func() {
+			_ = tx.Rollback(ctx)
+		}()
+
+		var oldBaseCurrency string
+		if err := tx.QueryRow(ctx, `SELECT base_currency FROM koin_auth.profiles WHERE id = $1 AND user_id = $2 FOR UPDATE`, profileID, userID).Scan(&oldBaseCurrency); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, ErrProfileNotFound
+			}
+			return nil, fmt.Errorf("failed to lock profile: %w", err)
+		}
+
+		var p models.Profile
+		err = tx.QueryRow(ctx, query, args...).Scan(
+			&p.ID,
+			&p.UserID,
+			&p.Name,
+			&p.AvatarIcon,
+			&p.ThemeConfig,
+			&p.BaseCurrency,
+			&p.HasPin,
+			&p.PinDigits,
+			&p.FailedAttempts,
+			&p.LockedUntil,
+			&p.UseBiometrics,
+			&p.CreatedAt,
+			&p.UpdatedAt,
+		)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, ErrProfileNotFound
+			}
+			return nil, fmt.Errorf("failed to update profile: %w", err)
+		}
+
+		newBaseCurrency := strings.ToUpper(strings.TrimSpace(*req.BaseCurrency))
+		oldBaseCurrency = strings.ToUpper(strings.TrimSpace(oldBaseCurrency))
+
+		if oldBaseCurrency != newBaseCurrency {
+			rows, err := tx.Query(ctx, `SELECT DISTINCT currency FROM koin_finance.transactions WHERE profile_id = $1`, profileID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to query transaction currencies: %w", err)
+			}
+			currencies := make([]string, 0)
+			for rows.Next() {
+				var c string
+				if err := rows.Scan(&c); err != nil {
+					rows.Close()
+					return nil, fmt.Errorf("failed to scan transaction currency: %w", err)
+				}
+				currencies = append(currencies, c)
+			}
+			rows.Close()
+			if err := rows.Err(); err != nil {
+				return nil, fmt.Errorf("error iterating transaction currencies: %w", err)
+			}
+
+			for _, txCurr := range currencies {
+				rate := r.getRateTx(ctx, tx, txCurr, newBaseCurrency)
+				if _, err := tx.Exec(
+					ctx,
+					`UPDATE koin_finance.transactions SET exchange_rate_to_base = $1, base_amount = ROUND(amount * $1, 2), updated_at = NOW() WHERE profile_id = $2 AND currency = $3`,
+					rate,
+					profileID,
+					txCurr,
+				); err != nil {
+					return nil, fmt.Errorf("failed to recalculate transactions for %s: %w", txCurr, err)
+				}
+			}
+
+			budgetRate := r.getRateTx(ctx, tx, oldBaseCurrency, newBaseCurrency)
+			if _, err := tx.Exec(
+				ctx,
+				`UPDATE koin_finance.budgets SET limit_amount = ROUND(limit_amount * $1, 2), updated_at = NOW() WHERE profile_id = $2`,
+				budgetRate,
+				profileID,
+			); err != nil {
+				return nil, fmt.Errorf("failed to recalculate budgets: %w", err)
+			}
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return nil, fmt.Errorf("failed to commit profile update transaction: %w", err)
+		}
+
+		return &p, nil
+	}
 
 	var p models.Profile
 	err := r.pool.QueryRow(ctx, query, args...).Scan(

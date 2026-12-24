@@ -233,9 +233,11 @@ func main() {
 		r.Post("/{id}/apply", recurringHandler.ApplyNow)
 	})
 
-	// Currencies & Exchange Rates Subrouter (TXN-03)
+	// Currencies & Exchange Rates Subrouter (TXN-03 & FX-01)
 	r.Route("/api/v1/currencies", func(r chi.Router) {
 		r.Get("/rates", transactionHandler.ListRates)
+		r.With(middleware.AuthenticateToken(cfg.JWTSecret)).Post("/rates/sync", transactionHandler.SyncRates)
+		r.With(middleware.AuthenticateToken(cfg.JWTSecret)).Put("/rates", transactionHandler.UpdateRate)
 	})
 
 	// Budgets Subrouter (BUD-02)
@@ -329,6 +331,33 @@ func main() {
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
+
+	// Background daily exchange rate sync worker (FX-01)
+	fxCtx, fxCancel := context.WithCancel(context.Background())
+	defer fxCancel()
+	go func() {
+		syncOnce := func() {
+			ctx, cancel := context.WithTimeout(fxCtx, 12*time.Second)
+			defer cancel()
+			if rates, err := transactionService.SyncDailyRates(ctx); err != nil {
+				log.Printf("[Koin FX] Warning: daily rate sync failed (keeping cached rates): %v", err)
+			} else {
+				log.Printf("[Koin FX] Daily exchange rates synced (%d pairs)", len(rates))
+			}
+		}
+
+		syncOnce()
+		ticker := time.NewTicker(12 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-fxCtx.Done():
+				return
+			case <-ticker.C:
+				syncOnce()
+			}
+		}
+	}()
 
 	// Start server in background
 	serverErrors := make(chan error, 1)

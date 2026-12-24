@@ -29,7 +29,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       const endpoint = `/budgets${queryStr}`;
       const headers = profileId ? { 'X-Profile-ID': profileId } : undefined;
       const res = await apiRequest<any>(endpoint, { headers });
-      const items: BudgetDTO[] = Array.isArray(res) ? res : res.data || [];
+      const items: BudgetDTO[] = Array.isArray(res) ? res : res?.data || [];
       set({ budgets: items, isLoading: false });
       return items;
     } catch (err: any) {
@@ -46,7 +46,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       body: JSON.stringify(data),
       headers,
     });
-    const budget = (res.data || res) as BudgetDTO;
+    const budget = (res?.data || res) as BudgetDTO;
     await get().fetchBudgets(profileId);
     return budget;
   },
@@ -59,7 +59,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       body: JSON.stringify(data),
       headers,
     });
-    const budget = (res.data || res) as BudgetDTO;
+    const budget = (res?.data || res) as BudgetDTO;
     await get().fetchBudgets(profileId);
     return budget;
   },

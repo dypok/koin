@@ -39,7 +39,13 @@ type NavigationTab =
   | 'settings';
 
 type TransactionsSubTab = 'history' | 'recurring';
-type SettingsSubTab = 'profiles' | 'appearance' | 'security' | 'categories' | 'data';
+type SettingsSubTab =
+  | 'profiles'
+  | 'currencies'
+  | 'appearance'
+  | 'security'
+  | 'categories'
+  | 'data';
 
 function parseRoute(pathname: string): {
   tab: NavigationTab;
@@ -70,6 +76,15 @@ function parseRoute(pathname: string): {
     return { tab: 'history', txSubTab: 'history', settingsSubTab: 'profiles' };
   }
   if (clean.startsWith('/settings') || clean.startsWith('/configuracion')) {
+    if (
+      clean.includes('currenc') ||
+      clean.includes('divisa') ||
+      clean.includes('moneda') ||
+      clean.includes('rate') ||
+      clean.includes('tasa')
+    ) {
+      return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'currencies' };
+    }
     if (clean.includes('category') || clean.includes('categoria') || clean.includes('categories') || clean.includes('categorias')) {
       return { tab: 'settings', txSubTab: 'history', settingsSubTab: 'categories' };
     }
@@ -104,6 +119,7 @@ function getPathForState(
     case 'budgets':
       return '/budgets';
     case 'settings':
+      if (settingsSubTab === 'currencies') return '/settings/currencies';
       if (settingsSubTab === 'categories') return '/settings/categories';
       if (settingsSubTab === 'data') return '/settings/data';
       if (settingsSubTab === 'appearance') return '/settings/appearance';
@@ -801,7 +817,10 @@ export default function App() {
           )}
 
           {activeTab === 'accounts' && (
-            <AccountsView onGoToSettings={() => handleGoToSettings('profiles')} />
+            <AccountsView
+              onGoToSettings={() => handleGoToSettings('profiles')}
+              onGoToCurrencies={() => handleGoToSettings('currencies')}
+            />
           )}
 
           {activeTab === 'history' && (

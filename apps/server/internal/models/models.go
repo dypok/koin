@@ -136,12 +136,13 @@ type CreateProfileRequest struct {
 }
 
 type UpdateProfileRequest struct {
-	Name          *string      `json:"name,omitempty"`
-	AvatarIcon    *string      `json:"avatarIcon,omitempty"`
-	ThemeConfig   *ThemeConfig `json:"themeConfig,omitempty"`
-	BaseCurrency  *string      `json:"baseCurrency,omitempty"`
-	PIN           *string      `json:"pin,omitempty"`
-	UseBiometrics *bool        `json:"useBiometrics,omitempty"`
+	Name               *string      `json:"name,omitempty"`
+	AvatarIcon         *string      `json:"avatarIcon,omitempty"`
+	ThemeConfig        *ThemeConfig `json:"themeConfig,omitempty"`
+	BaseCurrency       *string      `json:"baseCurrency,omitempty"`
+	RecalculateHistory *bool        `json:"recalculateHistory,omitempty"`
+	PIN                *string      `json:"pin,omitempty"`
+	UseBiometrics      *bool        `json:"useBiometrics,omitempty"`
 }
 
 type VerifyPINRequest struct {
@@ -270,6 +271,12 @@ type ExchangeRate struct {
 	ToCurrency   string          `json:"toCurrency"`
 	Rate         decimal.Decimal `json:"rate"`
 	UpdatedAt    time.Time       `json:"updatedAt"`
+}
+
+type UpsertExchangeRateRequest struct {
+	FromCurrency string          `json:"fromCurrency"`
+	ToCurrency   string          `json:"toCurrency"`
+	Rate         decimal.Decimal `json:"rate"`
 }
 
 type CategoryWithUsage struct {

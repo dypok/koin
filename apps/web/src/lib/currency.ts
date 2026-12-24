@@ -1,4 +1,5 @@
 import { SUPPORTED_CURRENCIES } from '@koin/shared';
+import type { ExchangeRateDTO } from '@koin/shared';
 
 /**
  * Locale mapping for standard currency formatting.
@@ -16,6 +17,7 @@ export const CURRENCY_LOCALES: Record<string, string> = {
   GBP: 'en-GB', // '£1,500,000.00'
   PEN: 'es-PE', // 'S/ 1,500,000.00'
   CLP: 'es-CL', // '$1.500.000'
+  CAD: 'en-CA', // '$1,500,000.00'
 };
 
 /**
@@ -227,4 +229,69 @@ export function formatCompactMoney(
     return `${sign}${symbol} ${val.toFixed(val % 1 === 0 ? 0 : 1)}k`;
   }
   return `${sign}${symbol} ${Math.round(abs)}`;
+}
+
+function findDirectOrInverseRate(
+  from: string,
+  to: string,
+  rates: ExchangeRateDTO[]
+): number | null {
+  const direct = rates.find((r) => r.pair === `${from}_${to}`);
+  if (direct) {
+    const val = parseFloat(direct.rate);
+    if (!isNaN(val) && val > 0) return val;
+  }
+
+  const inverse = rates.find((r) => r.pair === `${to}_${from}`);
+  if (inverse) {
+    const val = parseFloat(inverse.rate);
+    if (!isNaN(val) && val > 0) return 1 / val;
+  }
+
+  return null;
+}
+
+/**
+ * Resolves the exchange rate from one currency to another using direct, inverse,
+ * or USD-triangulated pairs. Falls back to 1 if no rate is available.
+ */
+export function resolveExchangeRate(
+  from: string,
+  to: string,
+  rates: ExchangeRateDTO[]
+): number {
+  const f = (from || '').toUpperCase().trim();
+  const t = (to || '').toUpperCase().trim();
+
+  if (!f || !t || f === t) return 1;
+  if (!Array.isArray(rates) || rates.length === 0) return 1;
+
+  const directOrInverse = findDirectOrInverseRate(f, t, rates);
+  if (directOrInverse !== null) return directOrInverse;
+
+  if (f !== 'USD' && t !== 'USD') {
+    const toUsd = findDirectOrInverseRate(f, 'USD', rates);
+    const usdToTarget = findDirectOrInverseRate('USD', t, rates);
+    if (toUsd !== null && usdToTarget !== null) {
+      return toUsd * usdToTarget;
+    }
+  }
+
+  return 1;
+}
+
+/**
+ * Converts an amount from one currency to another using the loaded exchange rates.
+ */
+export function convertMoney(
+  amount: number | string | undefined | null,
+  from: string,
+  to: string,
+  rates: ExchangeRateDTO[]
+): number {
+  let num = typeof amount === 'string' ? parseFloat(amount) : amount;
+  if (num === undefined || num === null || isNaN(num)) {
+    num = 0;
+  }
+  return num * resolveExchangeRate(from, to, rates);
 }

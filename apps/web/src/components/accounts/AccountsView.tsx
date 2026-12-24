@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Users, Edit2, Trash2, LogOut, Wallet, ShieldCheck, Share2 } from 'lucide-react';
+import { Plus, Users, Edit2, Trash2, LogOut, Wallet, ShieldCheck, Share2, ArrowLeftRight, Coins } from 'lucide-react';
 import { AccountDTO, AccountType } from '@koin/shared';
 import { KoinIcon } from '../../lib/icons';
 import { useAccountStore } from '../../stores/accountStore';
 import { useAuthStore } from '../../stores/authStore';
+import { useTransactionStore } from '../../stores/transactionStore';
 import { AccountModal } from './AccountModal';
 import { AccountShareModal } from './AccountShareModal';
 import { ConfirmModal } from '../common/ConfirmModal';
-import { formatMoney } from '../../lib/currency';
+import { formatMoney, convertMoney } from '../../lib/currency';
 
 interface AccountsViewProps {
   onGoToSettings?: () => void;
+  onGoToCurrencies?: () => void;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -21,9 +23,16 @@ const TYPE_LABELS: Record<string, string> = {
   investment: 'Inversión',
 };
 
-export const AccountsView: React.FC<AccountsViewProps> = () => {
+export const AccountsView: React.FC<AccountsViewProps> = ({ onGoToCurrencies }) => {
   const { activeProfile } = useAuthStore();
   const { accounts, isLoading, error, fetchAccounts, deleteAccount } = useAccountStore();
+  const {
+    exchangeRates,
+    liveConversionEnabled,
+    displayCurrency,
+    fetchExchangeRates,
+    setLiveConversionEnabled,
+  } = useTransactionStore();
 
   const [filterType, setFilterType] = useState<string>('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -38,10 +47,11 @@ export const AccountsView: React.FC<AccountsViewProps> = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    fetchExchangeRates();
     if (activeProfile?.id) {
       fetchAccounts(activeProfile.id);
     }
-  }, [activeProfile?.id]);
+  }, [activeProfile?.id, fetchExchangeRates]);
 
   const handleOpenCreate = () => {
     setAccountToEdit(null);
@@ -83,10 +93,21 @@ export const AccountsView: React.FC<AccountsViewProps> = () => {
     return acc.type === filterType;
   });
 
-  // Calculate Net Total Balance in Base Currency
-  const totalBalance = accounts
-    .filter((a) => a.currency === (activeProfile?.baseCurrency || 'USD'))
-    .reduce((sum, a) => sum + parseFloat(a.currentBalance || '0'), 0);
+  // Calculate Net Total Balance in Target Currency
+  const baseCurrency = activeProfile?.baseCurrency || 'USD';
+  const targetCurrency = liveConversionEnabled && displayCurrency ? displayCurrency : baseCurrency;
+  const hasForeignAccounts = accounts.some((a) => !a.isArchived && a.currency !== targetCurrency);
+
+  const totalBalance = liveConversionEnabled
+    ? accounts
+        .filter((a) => !a.isArchived)
+        .reduce(
+          (sum, a) => sum + convertMoney(a.currentBalance, a.currency, targetCurrency, exchangeRates),
+          0
+        )
+    : accounts
+        .filter((a) => !a.isArchived && a.currency === baseCurrency)
+        .reduce((sum, a) => sum + parseFloat(a.currentBalance || '0'), 0);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -122,22 +143,56 @@ export const AccountsView: React.FC<AccountsViewProps> = () => {
       <div className="p-5 border border-border/40 bg-muted/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground font-mono">
-            Balance Consolidado en {activeProfile?.baseCurrency || 'USD'}
+            Balance Consolidado en {targetCurrency}
+            {liveConversionEnabled && (hasForeignAccounts || displayCurrency) && (
+              <span className="ml-2 text-primary font-normal normal-case">
+                (Conversión del día activa)
+              </span>
+            )}
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl sm:text-3xl font-mono font-bold text-foreground">
-              {formatMoney(totalBalance, activeProfile?.baseCurrency || 'USD')}
+              {formatMoney(totalBalance, targetCurrency)}
             </span>
             <span className="text-xs text-muted-foreground font-mono uppercase">
-              {activeProfile?.baseCurrency || 'USD'}
+              {targetCurrency}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-          <span>{accounts.length} {accounts.length === 1 ? 'cuenta activa' : 'cuentas activas'}</span>
-          <span>·</span>
-          <span>{accounts.filter((a) => a.isShared).length} compartidas</span>
+        <div className="flex flex-col sm:items-end gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLiveConversionEnabled(!liveConversionEnabled)}
+              className={`px-2.5 py-1 border text-[11px] font-mono flex items-center gap-1.5 transition-colors ${
+                liveConversionEnabled
+                  ? 'border-primary/50 bg-primary/10 text-primary font-semibold'
+                  : 'border-border/50 text-muted-foreground hover:text-foreground'
+              }`}
+              title="Activar o desactivar la conversión automática de saldos con la tasa del día"
+            >
+              <ArrowLeftRight className="w-3 h-3" />
+              <span>Conversión del día: {liveConversionEnabled ? 'Activa' : 'Inactiva'}</span>
+            </button>
+
+            {onGoToCurrencies && (
+              <button
+                type="button"
+                onClick={onGoToCurrencies}
+                className="px-2.5 py-1 border border-border/50 hover:border-primary/50 text-[11px] font-mono text-muted-foreground hover:text-primary flex items-center gap-1.5 transition-colors"
+              >
+                <Coins className="w-3 h-3" />
+                <span>Divisas y Tasas</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+            <span>{accounts.length} {accounts.length === 1 ? 'cuenta activa' : 'cuentas activas'}</span>
+            <span>·</span>
+            <span>{accounts.filter((a) => a.isShared).length} compartidas</span>
+          </div>
         </div>
       </div>
 
@@ -258,6 +313,11 @@ export const AccountsView: React.FC<AccountsViewProps> = () => {
                     <p className="text-[10px] text-muted-foreground font-mono">
                       Saldo en {acc.currency}
                     </p>
+                    {liveConversionEnabled && acc.currency !== targetCurrency && (
+                      <p className="text-[11px] font-mono text-primary/90 mt-0.5">
+                        ≈ {formatMoney(convertMoney(acc.currentBalance, acc.currency, targetCurrency, exchangeRates), targetCurrency)} ({targetCurrency})
+                      </p>
+                    )}
                   </div>
 
                   {/* Actions */}

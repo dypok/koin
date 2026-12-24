@@ -449,6 +449,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     </option>
                   ))}
                 </select>
+                {isEditing && (
+                  <p className="text-[10px] text-muted-foreground font-mono">
+                    Solo editable si la cuenta no tiene movimientos registrados. Para cambiar tu moneda principal o tasa del día, ve a Configuración → Divisas y Tasas.
+                  </p>
+                )}
               </div>
             </div>
 

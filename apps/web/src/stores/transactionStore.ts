@@ -43,6 +43,9 @@ interface TransactionState {
   transactions: TransactionDTO[];
   categories: CategoryWithUsageDTO[];
   exchangeRates: ExchangeRateDTO[];
+  liveConversionEnabled: boolean;
+  displayCurrency: string | null;
+  isSyncingRates: boolean;
   totalCount: number;
   hasMore: boolean;
   isLoading: boolean;
@@ -51,11 +54,15 @@ interface TransactionState {
   recentToast: RecentToastInfo | null;
   toastTimer: any | null;
 
+  setLiveConversionEnabled: (enabled: boolean) => void;
+  setDisplayCurrency: (currency: string | null) => void;
   fetchCategories: (profileId?: string) => Promise<CategoryWithUsageDTO[]>;
   createCategory: (data: CreateCategoryInput, profileId?: string) => Promise<CategoryWithUsageDTO>;
   updateCategory: (id: string, data: UpdateCategoryInput, profileId?: string) => Promise<CategoryWithUsageDTO>;
   deleteCategory: (id: string, profileId?: string) => Promise<void>;
   fetchExchangeRates: () => Promise<ExchangeRateDTO[]>;
+  syncDailyRates: () => Promise<ExchangeRateDTO[]>;
+  updateManualRate: (fromCurrency: string, toCurrency: string, rate: number) => Promise<void>;
   fetchTransactions: (filters?: TransactionFilterParams, profileId?: string) => Promise<void>;
   createTransaction: (data: CreateTransactionInput, profileId?: string) => Promise<TransactionDTO>;
   createTransfer: (data: CreateTransferInput, profileId?: string) => Promise<TransactionDTO>;
@@ -69,6 +76,15 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   transactions: [],
   categories: [],
   exchangeRates: [],
+  liveConversionEnabled:
+    typeof window !== 'undefined'
+      ? localStorage.getItem('koin_live_fx_enabled') !== 'false'
+      : true,
+  displayCurrency:
+    typeof window !== 'undefined'
+      ? localStorage.getItem('koin_display_currency') || null
+      : null,
+  isSyncingRates: false,
   totalCount: 0,
   hasMore: false,
   isLoading: false,
@@ -77,12 +93,31 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   recentToast: null,
   toastTimer: null,
 
+  setLiveConversionEnabled: (enabled: boolean) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('koin_live_fx_enabled', enabled ? 'true' : 'false');
+    }
+    set({ liveConversionEnabled: enabled });
+  },
+
+  setDisplayCurrency: (currency: string | null) => {
+    const clean = currency ? currency.toUpperCase().trim() : null;
+    if (typeof window !== 'undefined') {
+      if (clean) {
+        localStorage.setItem('koin_display_currency', clean);
+      } else {
+        localStorage.removeItem('koin_display_currency');
+      }
+    }
+    set({ displayCurrency: clean });
+  },
+
   fetchCategories: async (profileId?: string) => {
     set({ isLoadingCategories: true, error: null });
     try {
       const endpoint = profileId ? `/categories?profileId=${profileId}` : '/categories';
       const res = await apiRequest<any>(endpoint);
-      const items: CategoryWithUsageDTO[] = Array.isArray(res) ? res : res.data || [];
+      const items: CategoryWithUsageDTO[] = Array.isArray(res) ? res : res?.data || [];
       set({ categories: items, isLoadingCategories: false });
       return items;
     } catch (err: any) {
@@ -99,7 +134,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       body: JSON.stringify(data),
       headers,
     });
-    const newCat = (res.data || res) as CategoryWithUsageDTO;
+    const newCat = (res?.data || res) as CategoryWithUsageDTO;
     await get().fetchCategories(profileId);
     return newCat;
   },
@@ -112,7 +147,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       body: JSON.stringify(data),
       headers,
     });
-    const updatedCat = (res.data || res) as CategoryWithUsageDTO;
+    const updatedCat = (res?.data || res) as CategoryWithUsageDTO;
     await get().fetchCategories(profileId);
     return updatedCat;
   },
@@ -130,13 +165,40 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   fetchExchangeRates: async () => {
     try {
       const res = await apiRequest<any>('/currencies/rates');
-      const items: ExchangeRateDTO[] = Array.isArray(res) ? res : res.data || [];
+      const items: ExchangeRateDTO[] = Array.isArray(res) ? res : res?.data || [];
       set({ exchangeRates: items });
       return items;
     } catch (err: any) {
       console.warn('Could not fetch exchange rates:', err);
       return [];
     }
+  },
+
+  syncDailyRates: async () => {
+    set({ isSyncingRates: true, error: null });
+    try {
+      const res = await apiRequest<any>('/currencies/rates/sync', {
+        method: 'POST',
+      });
+      const items: ExchangeRateDTO[] = Array.isArray(res) ? res : res?.data || [];
+      set({ exchangeRates: items, isSyncingRates: false });
+      return items;
+    } catch (err: any) {
+      set({ isSyncingRates: false });
+      throw new Error(err.message || 'No se pudo actualizar las tasas del día');
+    }
+  },
+
+  updateManualRate: async (fromCurrency: string, toCurrency: string, rate: number) => {
+    await apiRequest<any>('/currencies/rates', {
+      method: 'PUT',
+      body: JSON.stringify({
+        fromCurrency,
+        toCurrency,
+        rate,
+      }),
+    });
+    await get().fetchExchangeRates();
   },
 
   fetchTransactions: async (filters: TransactionFilterParams = {}, profileId?: string) => {
@@ -157,9 +219,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       const endpoint = queryStr ? `/transactions?${queryStr}` : '/transactions';
       const res = await apiRequest<any>(endpoint);
 
-      const items: TransactionDTO[] = res.items || (Array.isArray(res) ? res : res.data || []);
-      const totalCount = res.totalCount ?? items.length;
-      const hasMore = res.hasMore ?? false;
+      const items: TransactionDTO[] = res?.items || (Array.isArray(res) ? res : res?.data || []);
+      const totalCount = res?.totalCount ?? items.length;
+      const hasMore = res?.hasMore ?? false;
 
       set({
         transactions: items,
