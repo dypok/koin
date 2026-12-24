@@ -325,3 +325,38 @@ func (h *Handler) ListRates(w http.ResponseWriter, r *http.Request) {
 
 	response.JSON(w, http.StatusOK, rates)
 }
+
+// SyncRates handles POST /api/v1/currencies/rates/sync.
+func (h *Handler) SyncRates(w http.ResponseWriter, r *http.Request) {
+	rates, err := h.service.SyncDailyRates(r.Context())
+	if err != nil {
+		response.Error(w, http.StatusBadGateway, "No se pudo conectar con el proveedor de tasas en vivo; se mantienen las tasas guardadas en caché")
+		return
+	}
+
+	response.JSON(w, http.StatusOK, map[string]any{
+		"data":     rates,
+		"syncedAt": time.Now().UTC().Format(time.RFC3339),
+		"message":  "Tasas de cambio actualizadas con el valor del día",
+	})
+}
+
+// UpdateRate handles PUT /api/v1/currencies/rates.
+func (h *Handler) UpdateRate(w http.ResponseWriter, r *http.Request) {
+	var req models.UpsertExchangeRateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.Error(w, http.StatusBadRequest, "Cuerpo de solicitud inválido")
+		return
+	}
+
+	updated, err := h.service.UpdateExchangeRate(r.Context(), req)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	response.JSON(w, http.StatusOK, map[string]any{
+		"data":    updated,
+		"message": "Tasa de cambio actualizada manualmente",
+	})
+}

@@ -226,6 +226,7 @@ func main() {
 		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
 		r.Get("/", recurringHandler.List)
 		r.Post("/", recurringHandler.Create)
+		r.Get("/projection", recurringHandler.GetProjection)
 		r.Post("/process-due", recurringHandler.ProcessDue)
 		r.Get("/{id}", recurringHandler.GetByID)
 		r.Patch("/{id}", recurringHandler.Update)
@@ -233,9 +234,11 @@ func main() {
 		r.Post("/{id}/apply", recurringHandler.ApplyNow)
 	})
 
-	// Currencies & Exchange Rates Subrouter (TXN-03)
+	// Currencies & Exchange Rates Subrouter (TXN-03 & FX-01)
 	r.Route("/api/v1/currencies", func(r chi.Router) {
 		r.Get("/rates", transactionHandler.ListRates)
+		r.With(middleware.AuthenticateToken(cfg.JWTSecret)).Post("/rates/sync", transactionHandler.SyncRates)
+		r.With(middleware.AuthenticateToken(cfg.JWTSecret)).Put("/rates", transactionHandler.UpdateRate)
 	})
 
 	// Budgets Subrouter (BUD-02)
@@ -248,19 +251,22 @@ func main() {
 		r.Delete("/{id}", budgetHandler.Delete)
 	})
 
-	// Analytics Subrouter (ANL-01, ANL-02)
+	// Analytics Subrouter (ANL-01, ANL-02, ANL-04)
 	r.Route("/api/v1/analytics", func(r chi.Router) {
 		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
 		r.Get("/summary", analyticsHandler.GetSummary)
 		r.Get("/categories", analyticsHandler.GetCategoryExpenses)
 		r.Get("/cashflow", analyticsHandler.GetMonthlyCashflow)
+		r.Get("/networth-history", analyticsHandler.GetNetWorthHistory)
 	})
 
-	// Export Subrouter (ANL-03)
+	// Export & Import Subrouter (ANL-03, DATA-01)
 	r.Route("/api/v1/export", func(r chi.Router) {
 		r.Use(middleware.AuthenticateToken(cfg.JWTSecret))
 		r.Get("/csv", exportHandler.ExportCSV)
 		r.Get("/json", exportHandler.ExportJSON)
+		r.Post("/import/json", exportHandler.ImportJSON)
+		r.Post("/import/csv", exportHandler.ImportCSV)
 	})
 
 	// Frontend SPA Serving & Fallback
@@ -329,6 +335,64 @@ func main() {
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
+
+	// Background daily exchange rate sync worker (FX-01)
+	fxCtx, fxCancel := context.WithCancel(context.Background())
+	defer fxCancel()
+	go func() {
+		syncOnce := func() {
+			ctx, cancel := context.WithTimeout(fxCtx, 12*time.Second)
+			defer cancel()
+			if rates, err := transactionService.SyncDailyRates(ctx); err != nil {
+				log.Printf("[Koin FX] Warning: daily rate sync failed (keeping cached rates): %v", err)
+			} else {
+				log.Printf("[Koin FX] Daily exchange rates synced (%d pairs)", len(rates))
+			}
+		}
+
+		syncOnce()
+		ticker := time.NewTicker(12 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-fxCtx.Done():
+				return
+			case <-ticker.C:
+				syncOnce()
+			}
+		}
+	}()
+
+	// Background recurring commitments scheduler (REC-02)
+	go func() {
+		processDueOnce := func() {
+			ctx, cancel := context.WithTimeout(fxCtx, 30*time.Second)
+			defer cancel()
+			if applied, err := recurringService.ProcessDue(ctx); err != nil {
+				log.Printf("[Koin Recurring] Warning: auto-process due rules failed: %v", err)
+			} else if applied > 0 {
+				log.Printf("[Koin Recurring] Auto-applied %d due recurring rules", applied)
+			}
+		}
+
+		select {
+		case <-fxCtx.Done():
+			return
+		case <-time.After(5 * time.Second):
+			processDueOnce()
+		}
+
+		ticker := time.NewTicker(6 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-fxCtx.Done():
+				return
+			case <-ticker.C:
+				processDueOnce()
+			}
+		}
+	}()
 
 	// Start server in background
 	serverErrors := make(chan error, 1)

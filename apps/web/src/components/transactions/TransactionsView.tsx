@@ -27,6 +27,7 @@ import { TransactionDTO, RecurringRuleDTO } from '@koin/shared';
 import { InstallmentCard } from '../recurring/InstallmentCard';
 import { RecurringRuleModal } from '../recurring/RecurringRuleModal';
 import { RecurringRuleDetailModal } from '../recurring/RecurringRuleDetailModal';
+import { ProjectedCashflowPanel } from '../recurring/ProjectedCashflowPanel';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { formatMoney } from '../../lib/currency';
 
@@ -628,10 +629,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           <p
                             className={`text-sm font-bold font-mono ${
                               isExpense
-                                ? 'text-destructive'
+                                ? 'text-rose-500'
                                 : isIncome
-                                ? 'text-primary'
-                                : 'text-foreground'
+                                ? 'text-emerald-500'
+                                : 'text-sky-400'
                             }`}
                           >
                             {isExpense && '-'}
@@ -710,6 +711,9 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Saldo pendiente total por pagar</p>
             </div>
           </div>
+
+          {/* 30-Day Projected Cashflow Panel (REC-02) */}
+          <ProjectedCashflowPanel />
 
           {/* Sub-filters for Recurring Rules */}
           <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 scrollbar-none">

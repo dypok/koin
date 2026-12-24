@@ -62,7 +62,7 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID, mon
 	}
 	defer rows.Close()
 
-	var budgets []models.Budget
+	budgets := make([]models.Budget, 0)
 	for rows.Next() {
 		var b models.Budget
 		err := rows.Scan(

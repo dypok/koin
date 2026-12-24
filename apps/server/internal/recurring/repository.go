@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -252,7 +254,7 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID, sta
 	}
 	defer rows.Close()
 
-	var rules []models.RecurringRule
+	rules := make([]models.RecurringRule, 0)
 	for rows.Next() {
 		var rule models.RecurringRule
 		err := rows.Scan(
@@ -664,4 +666,162 @@ func (r *Repository) ProcessDueRules(ctx context.Context, asOfDate time.Time) (i
 	}
 
 	return appliedCount, nil
+}
+
+func (r *Repository) getExchangeRate(ctx context.Context, from, to string) decimal.Decimal {
+	from = strings.ToUpper(strings.TrimSpace(from))
+	to = strings.ToUpper(strings.TrimSpace(to))
+
+	if from == "" || to == "" || from == to {
+		return decimal.NewFromInt(1)
+	}
+
+	var rate decimal.Decimal
+	query := `SELECT rate FROM koin_system.exchange_rates WHERE from_currency = $1 AND to_currency = $2`
+	if err := r.pool.QueryRow(ctx, query, from, to).Scan(&rate); err == nil && !rate.IsZero() {
+		return rate
+	}
+
+	var invRate decimal.Decimal
+	if err := r.pool.QueryRow(ctx, query, to, from).Scan(&invRate); err == nil && !invRate.IsZero() {
+		return decimal.NewFromInt(1).DivRound(invRate, 6)
+	}
+
+	if from != "USD" && to != "USD" {
+		rateFromUSD := r.getExchangeRate(ctx, from, "USD")
+		rateUSDTo := r.getExchangeRate(ctx, "USD", to)
+		if !rateFromUSD.IsZero() && !rateUSDTo.IsZero() {
+			return rateFromUSD.Mul(rateUSDTo).Round(6)
+		}
+	}
+
+	return decimal.NewFromInt(1)
+}
+
+// GetProjection calculates upcoming recurring commitments and free balance over the next N days.
+func (r *Repository) GetProjection(ctx context.Context, profileID uuid.UUID, days int) (*models.RecurringProjection, error) {
+	if days < 7 || days > 90 {
+		days = 30
+	}
+
+	var baseCurrency string
+	err := r.pool.QueryRow(ctx, `SELECT base_currency FROM koin_auth.profiles WHERE id = $1`, profileID).Scan(&baseCurrency)
+	if err != nil || baseCurrency == "" {
+		baseCurrency = "USD"
+	}
+
+	// Calculate current consolidated balance across active non-archived accounts
+	accRows, err := r.pool.Query(ctx, `
+		SELECT
+			a.currency,
+			(
+				a.initial_balance + COALESCE((
+					SELECT SUM(
+						CASE
+							WHEN t.type = 'income' THEN t.amount
+							WHEN t.type = 'expense' THEN -t.amount
+							WHEN t.type = 'transfer' AND t.to_account_id = a.id THEN COALESCE(t.to_amount, t.amount)
+							WHEN t.type = 'transfer' AND t.account_id = a.id THEN -t.amount
+							ELSE 0
+						END
+					)
+					FROM koin_finance.transactions t
+					WHERE t.account_id = a.id OR t.to_account_id = a.id
+				), 0)
+			) AS current_balance
+		FROM koin_finance.accounts a
+		LEFT JOIN koin_finance.account_members am ON am.account_id = a.id AND am.profile_id = $1 AND am.status = 'accepted'
+		WHERE (a.created_by_profile_id = $1 OR am.profile_id = $1) AND a.is_archived = false
+	`, profileID)
+	if err != nil {
+		return nil, fmt.Errorf("error querying accounts for projection: %w", err)
+	}
+	defer accRows.Close()
+
+	currentBalance := decimal.Zero
+	for accRows.Next() {
+		var cur string
+		var bal decimal.Decimal
+		if err := accRows.Scan(&cur, &bal); err != nil {
+			continue
+		}
+		rate := r.getExchangeRate(ctx, cur, baseCurrency)
+		currentBalance = currentBalance.Add(bal.Mul(rate).Round(2))
+	}
+
+	activeStatus := "active"
+	rules, err := r.ListByProfile(ctx, profileID, &activeStatus)
+	if err != nil {
+		return nil, err
+	}
+
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	endDate := today.AddDate(0, 0, days)
+
+	items := make([]models.ProjectedOccurrence, 0)
+	projectedIncome := decimal.Zero
+	projectedExpense := decimal.Zero
+
+	for _, rule := range rules {
+		runDate := rule.NextRunDate.UTC().Truncate(24 * time.Hour)
+		instNum := rule.CurrentInstallment
+		rate := r.getExchangeRate(ctx, rule.Currency, baseCurrency)
+
+		iterations := 0
+		for !runDate.After(endDate) && iterations < 60 {
+			if rule.IsInstallment && rule.TotalInstallments != nil && instNum >= *rule.TotalInstallments {
+				break
+			}
+
+			baseAmt := rule.Amount.Mul(rate).Round(2)
+			var nextInstPtr *int
+			if rule.IsInstallment {
+				nextInst := instNum + 1
+				nextInstPtr = &nextInst
+			}
+
+			items = append(items, models.ProjectedOccurrence{
+				RuleID:            rule.ID,
+				Name:              rule.Name,
+				Type:              rule.Type,
+				Amount:            rule.Amount,
+				Currency:          rule.Currency,
+				BaseAmount:        baseAmt,
+				DueDate:           runDate.Format("2006-01-02"),
+				AccountName:       rule.AccountName,
+				CategoryName:      rule.CategoryName,
+				IsInstallment:     rule.IsInstallment,
+				NextInstallment:   nextInstPtr,
+				TotalInstallments: rule.TotalInstallments,
+			})
+
+			if rule.Type == "income" {
+				projectedIncome = projectedIncome.Add(baseAmt)
+			} else if rule.Type == "expense" {
+				projectedExpense = projectedExpense.Add(baseAmt)
+			}
+
+			runDate = CalculateNextRunDate(runDate, rule.Frequency, rule.DayOfMonth)
+			instNum++
+			iterations++
+		}
+	}
+
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].DueDate < items[j].DueDate
+	})
+
+	projectedNet := projectedIncome.Sub(projectedExpense)
+	projectedFreeBalance := currentBalance.Add(projectedNet)
+
+	return &models.RecurringProjection{
+		Days:                 days,
+		Currency:             baseCurrency,
+		CurrentBalance:       currentBalance,
+		ProjectedIncome:      projectedIncome,
+		ProjectedExpense:     projectedExpense,
+		ProjectedNet:         projectedNet,
+		ProjectedFreeBalance: projectedFreeBalance,
+		Items:                items,
+	}, nil
 }

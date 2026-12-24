@@ -79,7 +79,7 @@ func (r *Repository) ListExchangeRates(ctx context.Context) ([]models.ExchangeRa
 	}
 	defer rows.Close()
 
-	var rates []models.ExchangeRate
+	rates := make([]models.ExchangeRate, 0)
 	for rows.Next() {
 		var rate models.ExchangeRate
 		if err := rows.Scan(&rate.Pair, &rate.FromCurrency, &rate.ToCurrency, &rate.Rate, &rate.UpdatedAt); err != nil {
@@ -88,6 +88,86 @@ func (r *Repository) ListExchangeRates(ctx context.Context) ([]models.ExchangeRa
 		rates = append(rates, rate)
 	}
 	return rates, nil
+}
+
+// UpsertExchangeRate updates a currency pair and its inverse atomically inside a transaction.
+func (r *Repository) UpsertExchangeRate(ctx context.Context, from, to string, rate decimal.Decimal) (*models.ExchangeRate, error) {
+	from = strings.ToUpper(strings.TrimSpace(from))
+	to = strings.ToUpper(strings.TrimSpace(to))
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("error iniciando transacción de tasa de cambio: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	upsertQuery := `
+		INSERT INTO koin_system.exchange_rates (pair, from_currency, to_currency, rate, updated_at)
+		VALUES ($1, $2, $3, $4, NOW())
+		ON CONFLICT (pair) DO UPDATE SET rate = EXCLUDED.rate, updated_at = NOW()
+		RETURNING pair, from_currency, to_currency, rate, updated_at
+	`
+
+	var direct models.ExchangeRate
+	directPair := from + "_" + to
+	if err := tx.QueryRow(ctx, upsertQuery, directPair, from, to, rate).Scan(
+		&direct.Pair,
+		&direct.FromCurrency,
+		&direct.ToCurrency,
+		&direct.Rate,
+		&direct.UpdatedAt,
+	); err != nil {
+		return nil, fmt.Errorf("error guardando tasa de cambio %s: %w", directPair, err)
+	}
+
+	if from != to && !rate.IsZero() {
+		invPair := to + "_" + from
+		invRate := decimal.NewFromInt(1).DivRound(rate, 6)
+		if _, err := tx.Exec(ctx, upsertQuery, invPair, to, from, invRate); err != nil {
+			return nil, fmt.Errorf("error guardando tasa inversa %s: %w", invPair, err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("error confirmando transacción de tasa de cambio: %w", err)
+	}
+
+	return &direct, nil
+}
+
+// UpsertExchangeRatesBatch upserts multiple exchange rates atomically.
+func (r *Repository) UpsertExchangeRatesBatch(ctx context.Context, rates []models.ExchangeRate) error {
+	if len(rates) == 0 {
+		return nil
+	}
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("error iniciando lote de tasas de cambio: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	upsertQuery := `
+		INSERT INTO koin_system.exchange_rates (pair, from_currency, to_currency, rate, updated_at)
+		VALUES ($1, $2, $3, $4, NOW())
+		ON CONFLICT (pair) DO UPDATE SET rate = EXCLUDED.rate, updated_at = NOW()
+	`
+
+	for _, er := range rates {
+		if _, err := tx.Exec(ctx, upsertQuery, er.Pair, er.FromCurrency, er.ToCurrency, er.Rate); err != nil {
+			return fmt.Errorf("error actualizando par %s: %w", er.Pair, err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("error confirmando lote de tasas de cambio: %w", err)
+	}
+
+	return nil
 }
 
 // CheckAccountAccess checks if the given profile has owner or editor permissions on the account.
@@ -398,7 +478,7 @@ func (r *Repository) List(ctx context.Context, filter models.TransactionFilter) 
 	}
 	defer rows.Close()
 
-	var items []models.Transaction
+	items := make([]models.Transaction, 0)
 	for rows.Next() {
 		var item models.Transaction
 		err := rows.Scan(

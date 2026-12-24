@@ -77,7 +77,7 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID) ([]
 	}
 	defer rows.Close()
 
-	var accounts []models.AccountWithRole
+	accounts := make([]models.AccountWithRole, 0)
 	for rows.Next() {
 		var acc models.AccountWithRole
 		err := rows.Scan(
@@ -558,7 +558,7 @@ func (r *Repository) ListMembers(ctx context.Context, accountID uuid.UUID) ([]mo
 	}
 	defer rows.Close()
 
-	var members []models.AccountMember
+	members := make([]models.AccountMember, 0)
 	for rows.Next() {
 		var m models.AccountMember
 		err := rows.Scan(

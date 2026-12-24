@@ -54,7 +54,7 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID) ([]
 	}
 	defer rows.Close()
 
-	var categories []models.CategoryWithUsage
+	categories := make([]models.CategoryWithUsage, 0)
 	for rows.Next() {
 		var cat models.CategoryWithUsage
 		err := rows.Scan(

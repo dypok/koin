@@ -2,7 +2,9 @@ package transactions
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
 	"strings"
 	"time"
 
@@ -250,4 +252,114 @@ func (s *Service) Delete(ctx context.Context, id, profileID uuid.UUID) error {
 // ListRates returns the system exchange rates.
 func (s *Service) ListRates(ctx context.Context) ([]models.ExchangeRate, error) {
 	return s.repo.ListExchangeRates(ctx)
+}
+
+// SyncDailyRates fetches live USD-based rates from open.er-api.com and persists supported pairs.
+func (s *Service) SyncDailyRates(ctx context.Context) ([]models.ExchangeRate, error) {
+	client := &http.Client{Timeout: 8 * time.Second}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://open.er-api.com/v6/latest/USD", nil)
+	if err != nil {
+		return nil, errors.New("no se pudo obtener las tasas del día del proveedor externo")
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, errors.New("no se pudo obtener las tasas del día del proveedor externo")
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, errors.New("no se pudo obtener las tasas del día del proveedor externo")
+	}
+
+	var payload struct {
+		Result string             `json:"result"`
+		Rates  map[string]float64 `json:"rates"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil || len(payload.Rates) == 0 {
+		return nil, errors.New("no se pudo obtener las tasas del día del proveedor externo")
+	}
+
+	supported := []string{"USD", "COP", "EUR", "MXN", "BRL", "ARS", "CLP", "PEN", "GBP", "CAD"}
+	usdRates := make(map[string]decimal.Decimal, len(supported))
+	toUpsert := make([]models.ExchangeRate, 0, len(supported)*2+4)
+
+	toUpsert = append(toUpsert, models.ExchangeRate{
+		Pair:         "USD_USD",
+		FromCurrency: "USD",
+		ToCurrency:   "USD",
+		Rate:         decimal.NewFromInt(1),
+	})
+	usdRates["USD"] = decimal.NewFromInt(1)
+
+	for _, code := range supported {
+		if code == "USD" {
+			continue
+		}
+		val, ok := payload.Rates[code]
+		if !ok || val <= 0 {
+			continue
+		}
+		d := decimal.NewFromFloat(val).Round(6)
+		if d.IsZero() {
+			continue
+		}
+		usdRates[code] = d
+		toUpsert = append(toUpsert, models.ExchangeRate{
+			Pair:         "USD_" + code,
+			FromCurrency: "USD",
+			ToCurrency:   code,
+			Rate:         d,
+		})
+		toUpsert = append(toUpsert, models.ExchangeRate{
+			Pair:         code + "_USD",
+			FromCurrency: code,
+			ToCurrency:   "USD",
+			Rate:         decimal.NewFromInt(1).DivRound(d, 6),
+		})
+	}
+
+	// Cross pairs commonly used in Koin
+	crossPairs := [][2]string{
+		{"EUR", "COP"},
+		{"COP", "EUR"},
+		{"EUR", "MXN"},
+		{"MXN", "EUR"},
+	}
+	for _, cp := range crossPairs {
+		fromRate, okFrom := usdRates[cp[0]]
+		toRate, okTo := usdRates[cp[1]]
+		if okFrom && okTo && !fromRate.IsZero() {
+			toUpsert = append(toUpsert, models.ExchangeRate{
+				Pair:         cp[0] + "_" + cp[1],
+				FromCurrency: cp[0],
+				ToCurrency:   cp[1],
+				Rate:         toRate.DivRound(fromRate, 6),
+			})
+		}
+	}
+
+	if err := s.repo.UpsertExchangeRatesBatch(ctx, toUpsert); err != nil {
+		return nil, err
+	}
+
+	return s.repo.ListExchangeRates(ctx)
+}
+
+// UpdateExchangeRate validates and stores a manual exchange rate (and its inverse).
+func (s *Service) UpdateExchangeRate(ctx context.Context, req models.UpsertExchangeRateRequest) (*models.ExchangeRate, error) {
+	from := strings.ToUpper(strings.TrimSpace(req.FromCurrency))
+	to := strings.ToUpper(strings.TrimSpace(req.ToCurrency))
+
+	if len(from) != 3 || len(to) != 3 {
+		return nil, errors.New("los códigos de divisa deben tener exactamente 3 caracteres")
+	}
+	if from == to {
+		return nil, errors.New("la divisa de origen y destino no pueden ser la misma")
+	}
+	if req.Rate.LessThanOrEqual(decimal.Zero) {
+		return nil, errors.New("la tasa de cambio debe ser mayor a cero")
+	}
+
+	return s.repo.UpsertExchangeRate(ctx, from, to, req.Rate.Round(6))
 }

@@ -247,3 +247,65 @@ export interface UserSession {
   activeProfile: ProfileDTO | null;
   profiles: ProfileDTO[];
 }
+
+// ------------------------------------------------------
+// Epic 8 — Data Restore/CSV Import, Projection & Net Worth
+// ------------------------------------------------------
+
+export interface JsonImportSummaryDTO {
+  accountsImported: number;
+  categoriesImported: number;
+  budgetsImported: number;
+  recurringImported: number;
+  transactionsImported: number;
+  transactionsSkipped: number;
+}
+
+export interface CsvImportRowInput {
+  date: string;
+  amount: string;
+  type: 'expense' | 'income';
+  note?: string;
+  categoryId?: string;
+  categoryName?: string;
+}
+
+export interface CsvImportSummaryDTO {
+  importedCount: number;
+  skippedDuplicates: number;
+  errorCount: number;
+}
+
+export interface ProjectedOccurrenceDTO {
+  ruleId: string;
+  name: string;
+  type: TransactionType;
+  amount: string;
+  currency: string;
+  baseAmount: string;
+  dueDate: string;
+  accountName?: string;
+  categoryName?: string;
+  isInstallment: boolean;
+  nextInstallment?: number;
+  totalInstallments?: number | null;
+}
+
+export interface RecurringProjectionDTO {
+  days: number;
+  currency: string;
+  currentBalance: string;
+  projectedIncome: string;
+  projectedExpense: string;
+  projectedNet: string;
+  projectedFreeBalance: string;
+  items: ProjectedOccurrenceDTO[];
+}
+
+export interface NetWorthHistoryPointDTO {
+  monthPeriod: string;
+  netWorth: string;
+  assets: string;
+  liabilities: string;
+  monthlyDelta: string;
+}

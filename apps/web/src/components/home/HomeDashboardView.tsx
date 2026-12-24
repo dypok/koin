@@ -24,6 +24,7 @@ import { useTransactionStore } from '../../stores/transactionStore';
 import { useBudgetStore } from '../../stores/budgetStore';
 import { CategoryDonutChart } from './CategoryDonutChart';
 import { CashflowBarChart } from './CashflowBarChart';
+import { NetWorthLineChart } from './NetWorthLineChart';
 import { formatMoney } from '../../lib/currency';
 import { hapticFeedback } from '../../lib/haptics';
 import { KoinIcon } from '../../lib/icons';
@@ -45,11 +46,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     summary,
     categoryExpenses,
     cashflow,
+    netWorthHistory,
     selectedMonth,
     setSelectedMonth,
     fetchSummary,
     fetchCategoryExpenses,
     fetchCashflow,
+    fetchNetWorthHistory,
     isLoadingSummary,
   } = useAnalyticsStore();
 
@@ -59,7 +62,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   const { budgets, fetchBudgets } = useBudgetStore();
 
   const [recentTxFilter, setRecentTxFilter] = useState<'all' | 'expense' | 'income'>('all');
-  const [chartViewMode, setChartViewMode] = useState<'split' | 'cashflow' | 'categories'>('split');
+  const [chartViewMode, setChartViewMode] = useState<'split' | 'cashflow' | 'categories' | 'networth'>('split');
+  const [netWorthMonths, setNetWorthMonths] = useState<number>(6);
 
   const baseCurrency = activeProfile?.baseCurrency || summary?.currency || 'USD';
 
@@ -69,11 +73,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       fetchSummary(activeProfile.id, selectedMonth);
       fetchCategoryExpenses(selectedMonth, activeProfile.id);
       fetchCashflow(6, activeProfile.id);
+      fetchNetWorthHistory(netWorthMonths, activeProfile.id);
       fetchAccounts(activeProfile.id);
       fetchTransactions({ limit: 8 }, activeProfile.id);
       fetchBudgets(activeProfile.id, selectedMonth);
     }
-  }, [activeProfile?.id, selectedMonth]);
+  }, [activeProfile?.id, selectedMonth, netWorthMonths]);
 
   const handleMonthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -358,12 +363,31 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 >
                   Categorías
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setChartViewMode('networth')}
+                  className={`px-2.5 py-0.5 transition-colors ${
+                    chartViewMode === 'networth'
+                      ? 'bg-background text-foreground font-semibold shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Patrimonio
+                </button>
               </div>
             </div>
 
             {/* Dynamic Chart Container */}
             {chartViewMode === 'split' && (
               <div className="space-y-4">
+                <div className="min-w-0">
+                  <NetWorthLineChart
+                    items={netWorthHistory}
+                    currency={baseCurrency}
+                    months={netWorthMonths}
+                    onChangeMonths={setNetWorthMonths}
+                  />
+                </div>
                 <div className="min-w-0">
                   <CashflowBarChart
                     items={cashflow}
@@ -381,6 +405,18 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     onNewTransaction={onNewTransaction}
                   />
                 </div>
+              </div>
+            )}
+
+            {chartViewMode === 'networth' && (
+              <div className="min-w-0">
+                <NetWorthLineChart
+                  items={netWorthHistory}
+                  currency={baseCurrency}
+                  months={netWorthMonths}
+                  onChangeMonths={setNetWorthMonths}
+                  expanded
+                />
               </div>
             )}
 
@@ -520,7 +556,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                               ? 'text-rose-500'
                               : isIncome
                               ? 'text-emerald-500'
-                              : 'text-primary'
+                              : 'text-sky-400'
                           }`}
                         >
                           {isExpense ? '- ' : isIncome ? '+ ' : ''}

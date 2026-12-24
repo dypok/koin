@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Palette, Shield, Tag, Download } from 'lucide-react';
+import { Users, Palette, Shield, Tag, Download, Coins } from 'lucide-react';
 import { ProfileStreamingView } from './ProfileStreamingView';
+import { CurrencySettingsView } from './CurrencySettingsView';
 import { AppearanceSettingsView } from './AppearanceSettingsView';
 import { SecuritySettingsView } from './SecuritySettingsView';
 import { CategoriesManagerView } from '../categories/CategoriesManagerView';
 import { DataExportView } from './DataExportView';
 
-export type SettingsSubTab = 'profiles' | 'appearance' | 'security' | 'categories' | 'data';
+export type SettingsSubTab =
+  | 'profiles'
+  | 'currencies'
+  | 'appearance'
+  | 'security'
+  | 'categories'
+  | 'data';
 
 interface SettingsHubProps {
   initialSubTab?: SettingsSubTab;
@@ -44,6 +51,18 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({
         >
           <Users className="w-4 h-4" />
           <span>Perfiles de Usuario</span>
+        </button>
+
+        <button
+          onClick={() => handleSubTabChange('currencies')}
+          className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold transition-colors shrink-0 ${
+            subTab === 'currencies'
+              ? 'bg-primary/10 text-primary border-b-2 border-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Coins className="w-4 h-4" />
+          <span>Divisas y Tasas</span>
         </button>
 
         <button
@@ -98,6 +117,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({
       {/* Render active subview */}
       <div>
         {subTab === 'profiles' && <ProfileStreamingView />}
+        {subTab === 'currencies' && <CurrencySettingsView />}
         {subTab === 'categories' && <CategoriesManagerView />}
         {subTab === 'appearance' && <AppearanceSettingsView />}
         {subTab === 'security' && <SecuritySettingsView />}
