@@ -18,6 +18,7 @@ import {
   Sparkles,
   AlertTriangle,
   Edit2,
+  Repeat,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useAccountStore } from '../../stores/accountStore';
@@ -32,7 +33,7 @@ import { ProjectedCashflowPanel } from '../recurring/ProjectedCashflowPanel';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { CurrencyInput } from '../common/CurrencyInput';
 import { ModalPortal } from '../common/ModalPortal';
-import { formatMoney } from '../../lib/currency';
+import { formatMoney, resolveExchangeRate } from '../../lib/currency';
 
 interface TransactionsViewProps {
   onNewTransaction: (type?: 'expense' | 'income' | 'transfer', accountId?: string) => void;
@@ -52,6 +53,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const {
     transactions,
     categories,
+    exchangeRates,
     totalCount,
     isLoading,
     fetchTransactions,
@@ -110,8 +112,9 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [toastMessage, setToastMessage] = useState<{ text: string; isError?: boolean } | null>(null);
 
   // Recurring Tab State & Filters
-  const [recurringFilter, setRecurringFilter] = useState<'all' | 'income' | 'expense' | 'debt'>('all');
+  const [recurringFilter, setRecurringFilter] = useState<'all' | 'subscription' | 'income' | 'expense' | 'debt'>('all');
   const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
+  const [defaultRecurringMode, setDefaultRecurringMode] = useState<'subscription' | 'expense' | 'salary' | 'debt'>('salary');
   const [ruleToEdit, setRuleToEdit] = useState<RecurringRuleDTO | null>(null);
 
   // Auto-dismiss toast after 4s
@@ -127,6 +130,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   useEffect(() => {
     if (openRecurringModalTrigger && openRecurringModalTrigger > 0) {
       setRuleToEdit(null);
+      setDefaultRecurringMode('salary');
       setIsRecurringModalOpen(true);
     }
   }, [openRecurringModalTrigger]);
@@ -322,27 +326,45 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   // Filtered recurring rules
   const filteredRules = useMemo(() => {
     return rules.filter((r) => {
+      if (recurringFilter === 'subscription') return Boolean(r.isSubscription) && !r.isInstallment && r.type === 'expense';
       if (recurringFilter === 'income') return r.type === 'income';
-      if (recurringFilter === 'expense') return r.type === 'expense' && !r.isInstallment;
+      if (recurringFilter === 'expense') return r.type === 'expense' && !r.isInstallment && !r.isSubscription;
       if (recurringFilter === 'debt') return r.isInstallment;
       return true;
     });
   }, [rules, recurringFilter]);
 
-  // Aggregate metrics for recurring tab
+  const toMonthlyBase = (rule: RecurringRuleDTO): number => {
+    const raw = parseFloat(rule.amount || '0');
+    const rate = resolveExchangeRate(rule.currency, profileBaseCurrency, exchangeRates);
+    const inBase = raw * (rate > 0 ? rate : 1);
+    if (rule.frequency === 'yearly') return inBase / 12;
+    if (rule.frequency === 'biweekly') return inBase * 2;
+    if (rule.frequency === 'weekly') return inBase * (52 / 12);
+    return inBase;
+  };
+
+  // Aggregate metrics for recurring tab (monthly-normalized & converted to base currency)
   const totalSalaryMonthly = rules
     .filter((r) => r.type === 'income' && r.status === 'active')
-    .reduce((sum, r) => sum + parseFloat(r.amount || '0'), 0);
+    .reduce((sum, r) => sum + toMonthlyBase(r), 0);
+
+  const activeSubscriptions = rules.filter(
+    (r) => Boolean(r.isSubscription) && r.type === 'expense' && !r.isInstallment && r.status === 'active'
+  );
+  const totalSubscriptionsMonthly = activeSubscriptions.reduce((sum, r) => sum + toMonthlyBase(r), 0);
+  const totalSubscriptionsYearly = totalSubscriptionsMonthly * 12;
 
   const totalFixedExpensesMonthly = rules
-    .filter((r) => r.type === 'expense' && !r.isInstallment && r.status === 'active')
-    .reduce((sum, r) => sum + parseFloat(r.amount || '0'), 0);
+    .filter((r) => r.type === 'expense' && !r.isInstallment && !r.isSubscription && r.status === 'active')
+    .reduce((sum, r) => sum + toMonthlyBase(r), 0);
 
   const totalDebtRemaining = rules
     .filter((r) => r.isInstallment && r.status === 'active')
     .reduce((sum, r) => {
       const remainingInst = Math.max(0, (r.totalInstallments || 1) - r.currentInstallment);
-      return sum + parseFloat(r.amount || '0') * remainingInst;
+      const rate = resolveExchangeRate(r.currency, profileBaseCurrency, exchangeRates);
+      return sum + parseFloat(r.amount || '0') * remainingInst * (rate > 0 ? rate : 1);
     }, 0);
 
   const activeRulesCount = rules.filter((r) => r.status === 'active').length;
@@ -710,31 +732,46 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       {activeMainTab === 'recurring' && (
         <div className="space-y-6 animate-in fade-in duration-150">
           {/* Summary KPIs Banner */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="p-4 border border-emerald-500/30 bg-emerald-500/5">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="text-[10px] font-mono uppercase font-bold tracking-wider">
-                  Salarios e Ingresos Fijos
+                  Ingresos Fijos
                 </span>
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
               </div>
               <p className="text-xl font-bold font-mono text-emerald-400 mt-1">
                 +{formatMoney(totalSalaryMonthly, profileBaseCurrency)}
               </p>
-              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Programado por mes</p>
+              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Mensualizado en {profileBaseCurrency}</p>
+            </div>
+
+            <div className="p-4 border border-sky-500/30 bg-sky-500/5">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span className="text-[10px] font-mono uppercase font-bold tracking-wider">
+                  Suscripciones y Planes
+                </span>
+                <Repeat className="w-3.5 h-3.5 text-sky-400" />
+              </div>
+              <p className="text-xl font-bold font-mono text-sky-400 mt-1">
+                -{formatMoney(totalSubscriptionsMonthly, profileBaseCurrency)}
+              </p>
+              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                {activeSubscriptions.length} activa{activeSubscriptions.length === 1 ? '' : 's'} · ≈ {formatMoney(totalSubscriptionsYearly, profileBaseCurrency)}/año
+              </p>
             </div>
 
             <div className="p-4 border border-blue-500/30 bg-blue-500/5">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="text-[10px] font-mono uppercase font-bold tracking-wider">
-                  Gastos Fijos Mensuales
+                  Otros Gastos Fijos
                 </span>
                 <TrendingDown className="w-3.5 h-3.5 text-blue-500" />
               </div>
               <p className="text-xl font-bold font-mono text-foreground mt-1">
                 -{formatMoney(totalFixedExpensesMonthly, profileBaseCurrency)}
               </p>
-              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Arriendos, servicios, suscripciones</p>
+              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Arriendo, servicios y otros</p>
             </div>
 
             <div className="p-4 border border-purple-500/30 bg-purple-500/5">
@@ -747,7 +784,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <p className="text-xl font-bold font-mono text-purple-400 mt-1">
                 {formatMoney(totalDebtRemaining, profileBaseCurrency)}
               </p>
-              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Saldo pendiente total por pagar</p>
+              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Saldo pendiente total</p>
             </div>
           </div>
 
@@ -755,11 +792,12 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           <ProjectedCashflowPanel />
 
           {/* Sub-filters for Recurring Rules */}
-          <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
               {[
-                { key: 'all', label: 'Todos los Compromisos' },
-                { key: 'income', label: 'Salarios e Ingresos' },
+                { key: 'all', label: 'Todos' },
+                { key: 'subscription', label: `Suscripciones y Planes (${activeSubscriptions.length})` },
+                { key: 'income', label: 'Ingresos' },
                 { key: 'expense', label: 'Gastos Fijos' },
                 { key: 'debt', label: 'Deudas a Cuotas' },
               ].map((f) => {
@@ -768,7 +806,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   <button
                     key={f.key}
                     onClick={() => setRecurringFilter(f.key as any)}
-                    className={`px-3 py-1.5 text-xs font-semibold border transition-all ${
+                    className={`px-3 py-1.5 text-xs font-semibold border transition-all shrink-0 ${
                       isSelected
                         ? 'border-primary bg-primary/10 text-primary'
                         : 'border-border/60 hover:border-border text-muted-foreground hover:text-foreground bg-muted/5'
@@ -779,6 +817,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setRuleToEdit(null);
+                setDefaultRecurringMode('subscription');
+                setIsRecurringModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 border border-sky-500/50 bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 text-xs font-semibold transition-colors shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nueva Suscripción</span>
+            </button>
           </div>
 
           {/* Rules List / Grid */}
@@ -837,6 +888,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           setRuleToEdit(null);
         }}
         ruleToEdit={ruleToEdit}
+        defaultMode={defaultRecurringMode}
         onSuccess={() => {
           if (activeProfile?.id) {
             fetchRules(activeProfile.id);

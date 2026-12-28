@@ -43,6 +43,8 @@ func (r *Repository) Create(ctx context.Context, profileID uuid.UUID, req models
 			frequency,
 			day_of_month,
 			is_installment,
+			is_subscription,
+			reminder_days_before,
 			total_installments,
 			current_installment,
 			principal_amount,
@@ -56,10 +58,17 @@ func (r *Repository) Create(ctx context.Context, profileID uuid.UUID, req models
 			note
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-			$11, 0, $12, $13, $14, $15, $16, $17, $18, 'active', $19
+			$11, $12, $13, 0, $14, $15, $16, $17, $18, $19, $20, 'active', $21
 		)
 		RETURNING id, created_at, updated_at
 	`
+
+	reminderDays := 2
+	if req.ReminderDaysBefore != nil && *req.ReminderDaysBefore >= 0 && *req.ReminderDaysBefore <= 30 {
+		reminderDays = *req.ReminderDaysBefore
+	} else if req.IsSubscription && req.Frequency == "yearly" {
+		reminderDays = 7
+	}
 
 	var rule models.RecurringRule
 	rule.ProfileID = profileID
@@ -72,6 +81,8 @@ func (r *Repository) Create(ctx context.Context, profileID uuid.UUID, req models
 	rule.Frequency = req.Frequency
 	rule.DayOfMonth = req.DayOfMonth
 	rule.IsInstallment = req.IsInstallment
+	rule.IsSubscription = req.IsSubscription
+	rule.ReminderDaysBefore = reminderDays
 	rule.TotalInstallments = req.TotalInstallments
 	rule.CurrentInstallment = 0
 	rule.PrincipalAmount = req.PrincipalAmount
@@ -95,6 +106,8 @@ func (r *Repository) Create(ctx context.Context, profileID uuid.UUID, req models
 		req.Frequency,
 		req.DayOfMonth,
 		req.IsInstallment,
+		req.IsSubscription,
+		reminderDays,
 		req.TotalInstallments,
 		req.PrincipalAmount,
 		req.TotalInterestAmount,
@@ -128,6 +141,8 @@ func (r *Repository) GetByID(ctx context.Context, id, profileID uuid.UUID) (*mod
 			rr.frequency,
 			rr.day_of_month,
 			rr.is_installment,
+			rr.is_subscription,
+			rr.reminder_days_before,
 			rr.total_installments,
 			rr.current_installment,
 			rr.principal_amount,
@@ -168,6 +183,8 @@ func (r *Repository) GetByID(ctx context.Context, id, profileID uuid.UUID) (*mod
 		&rule.Frequency,
 		&rule.DayOfMonth,
 		&rule.IsInstallment,
+		&rule.IsSubscription,
+		&rule.ReminderDaysBefore,
 		&rule.TotalInstallments,
 		&rule.CurrentInstallment,
 		&rule.PrincipalAmount,
@@ -216,6 +233,8 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID, sta
 			rr.frequency,
 			rr.day_of_month,
 			rr.is_installment,
+			rr.is_subscription,
+			rr.reminder_days_before,
 			rr.total_installments,
 			rr.current_installment,
 			rr.principal_amount,
@@ -269,6 +288,8 @@ func (r *Repository) ListByProfile(ctx context.Context, profileID uuid.UUID, sta
 			&rule.Frequency,
 			&rule.DayOfMonth,
 			&rule.IsInstallment,
+			&rule.IsSubscription,
+			&rule.ReminderDaysBefore,
 			&rule.TotalInstallments,
 			&rule.CurrentInstallment,
 			&rule.PrincipalAmount,
@@ -314,11 +335,13 @@ func (r *Repository) Update(ctx context.Context, id, profileID uuid.UUID, req mo
 			category_id = COALESCE($5, category_id),
 			amount = COALESCE($6, amount),
 			day_of_month = COALESCE($7, day_of_month),
-			auto_apply = COALESCE($8, auto_apply),
-			next_run_date = COALESCE($9, next_run_date),
-			status = COALESCE($10, status),
-			current_installment = COALESCE($11, current_installment),
-			note = COALESCE($12, note),
+			is_subscription = COALESCE($8, is_subscription),
+			reminder_days_before = COALESCE($9, reminder_days_before),
+			auto_apply = COALESCE($10, auto_apply),
+			next_run_date = COALESCE($11, next_run_date),
+			status = COALESCE($12, status),
+			current_installment = COALESCE($13, current_installment),
+			note = COALESCE($14, note),
 			updated_at = now()
 		WHERE id = $1 AND profile_id = $2
 	`
@@ -331,6 +354,8 @@ func (r *Repository) Update(ctx context.Context, id, profileID uuid.UUID, req mo
 		req.CategoryID,
 		req.Amount,
 		req.DayOfMonth,
+		req.IsSubscription,
+		req.ReminderDaysBefore,
 		req.AutoApply,
 		nextRunDate,
 		req.Status,
@@ -397,6 +422,8 @@ func (r *Repository) ExecuteInstallmentTx(ctx context.Context, ruleID, profileID
 		&rule.Frequency,
 		&rule.DayOfMonth,
 		&rule.IsInstallment,
+		&rule.IsSubscription,
+		&rule.ReminderDaysBefore,
 		&rule.TotalInstallments,
 		&rule.CurrentInstallment,
 		&rule.InstallmentPrincipal,

@@ -836,35 +836,57 @@ func (s *Service) NotifyBudgetThresholds(ctx context.Context, profileID uuid.UUI
 	}
 }
 
-// SendUpcomingReminders pushes reminders for recurring commitments due in the next 48 hours.
+// SendUpcomingReminders pushes reminders for recurring commitments and subscriptions
+// whose next charge falls within each rule's ReminderDaysBefore window (minimum 2 days).
 func (s *Service) SendUpcomingReminders(ctx context.Context) (int, error) {
 	targets, err := s.repo.ListAllLinkedWithAlerts(ctx)
 	if err != nil {
 		return 0, err
 	}
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	activeStatus := "active"
 	sent := 0
 	for _, t := range targets {
 		if t.ExternalChatID == nil || strings.HasPrefix(*t.ExternalChatID, "sim:") {
 			continue
 		}
-		proj, err := s.recurringSvc.GetProjection(ctx, t.ActiveProfileID, 2)
-		if err != nil || len(proj.Items) == 0 {
+		rules, err := s.recurringSvc.List(ctx, t.ActiveProfileID, &activeStatus)
+		if err != nil || len(rules) == 0 {
+			continue
+		}
+		due := make([]models.RecurringRule, 0)
+		for _, r := range rules {
+			window := r.ReminderDaysBefore
+			if window < 2 {
+				window = 2
+			}
+			runDate := r.NextRunDate.UTC().Truncate(24 * time.Hour)
+			cutoff := today.AddDate(0, 0, window)
+			if !runDate.After(cutoff) {
+				due = append(due, r)
+			}
+		}
+		if len(due) == 0 {
 			continue
 		}
 		var sb strings.Builder
-		sb.WriteString("*Recordatorio de compromisos próximos (48h)*\n")
+		sb.WriteString("*Recordatorio de próximos cobros y suscripciones*\n")
 		btns := make([][]BotButton, 0)
-		for i, it := range proj.Items {
+		for i, r := range due {
 			if i >= 5 {
 				break
 			}
-			sb.WriteString(fmt.Sprintf("- %s (%s): %s %s\n", it.Name, it.DueDate, formatDecimal(it.Amount, it.Currency), it.Currency))
-			if i < 3 && it.Type == "expense" {
-				label := fmt.Sprintf("Pagar %s", it.Name)
+			tag := ""
+			if r.IsSubscription {
+				tag = " [Suscripción]"
+			}
+			sb.WriteString(fmt.Sprintf("- %s%s (%s): %s %s\n", r.Name, tag, r.NextRunDate.Format("2006-01-02"), formatDecimal(r.Amount, r.Currency), r.Currency))
+			if i < 3 && r.Type == "expense" {
+				label := fmt.Sprintf("Pagar %s", r.Name)
 				if len(label) > 20 {
 					label = label[:20]
 				}
-				btns = append(btns, []BotButton{{Label: label, Data: "pay_rec:" + it.RuleID.String()}})
+				btns = append(btns, []BotButton{{Label: label, Data: "pay_rec:" + r.ID.String()}})
 			}
 		}
 		s.sendOutbound(ctx, t.Provider, *t.ExternalChatID, BotReply{Text: sb.String(), Buttons: btns})

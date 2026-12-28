@@ -145,6 +145,8 @@ export interface RecurringRuleDTO {
   frequency: RecurrenceFrequency;
   dayOfMonth: number;
   isInstallment: boolean;
+  isSubscription?: boolean;
+  reminderDaysBefore?: number;
   totalInstallments?: number | null;
   currentInstallment: number;
   principalAmount?: string | null;

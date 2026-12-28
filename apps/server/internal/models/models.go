@@ -375,6 +375,8 @@ type RecurringRule struct {
 	Frequency            string           `json:"frequency"` // monthly, biweekly, weekly, yearly
 	DayOfMonth           int              `json:"dayOfMonth"`
 	IsInstallment        bool             `json:"isInstallment"`
+	IsSubscription       bool             `json:"isSubscription"`
+	ReminderDaysBefore   int              `json:"reminderDaysBefore"`
 	TotalInstallments    *int             `json:"totalInstallments,omitempty"`
 	CurrentInstallment   int              `json:"currentInstallment"`
 	PrincipalAmount      *decimal.Decimal `json:"principalAmount,omitempty"`
@@ -410,6 +412,8 @@ type CreateRecurringRuleRequest struct {
 	Frequency            string           `json:"frequency"`
 	DayOfMonth           int              `json:"dayOfMonth"`
 	IsInstallment        bool             `json:"isInstallment"`
+	IsSubscription       bool             `json:"isSubscription"`
+	ReminderDaysBefore   *int             `json:"reminderDaysBefore,omitempty"`
 	TotalInstallments    *int             `json:"totalInstallments,omitempty"`
 	PrincipalAmount      *decimal.Decimal `json:"principalAmount,omitempty"`
 	TotalInterestAmount  *decimal.Decimal `json:"totalInterestAmount,omitempty"`
@@ -427,6 +431,8 @@ type UpdateRecurringRuleRequest struct {
 	CategoryID          *uuid.UUID       `json:"categoryId,omitempty"`
 	Amount              *decimal.Decimal `json:"amount,omitempty"`
 	DayOfMonth          *int             `json:"dayOfMonth,omitempty"`
+	IsSubscription      *bool            `json:"isSubscription,omitempty"`
+	ReminderDaysBefore  *int             `json:"reminderDaysBefore,omitempty"`
 	AutoApply           *bool            `json:"autoApply,omitempty"`
 	NextRunDate         *string          `json:"nextRunDate,omitempty"`
 	Status              *string          `json:"status,omitempty"`
