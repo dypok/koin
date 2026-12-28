@@ -387,6 +387,10 @@ CREATE INDEX IF NOT EXISTS idx_bot_pending_link ON koin_auth.bot_pending_actions
 ALTER TABLE koin_finance.transactions ADD COLUMN IF NOT EXISTS client_tx_id varchar(64);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_profile_client_tx ON koin_finance.transactions (profile_id, client_tx_id) WHERE client_tx_id IS NOT NULL;
 
+-- Subscriptions & Plans metadata on recurring_rules
+ALTER TABLE koin_finance.recurring_rules ADD COLUMN IF NOT EXISTS is_subscription boolean DEFAULT false NOT NULL;
+ALTER TABLE koin_finance.recurring_rules ADD COLUMN IF NOT EXISTS reminder_days_before integer DEFAULT 2 NOT NULL;
+
 -- ==============================================================================
 -- SEED: koin_system.exchange_rates
 -- ==============================================================================

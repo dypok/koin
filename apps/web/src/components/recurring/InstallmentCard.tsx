@@ -11,6 +11,7 @@ import {
   ArrowDownLeft,
   CreditCard,
   ChevronRight,
+  Repeat,
 } from 'lucide-react';
 import { formatMoney } from '../../lib/currency';
 
@@ -35,8 +36,27 @@ export const InstallmentCard: React.FC<InstallmentCardProps> = ({
 
   const isIncome = rule.type === 'income';
   const isDebt = rule.isInstallment;
+  const isSubscription = Boolean(rule.isSubscription) && !isDebt && !isIncome;
   const isCompleted = rule.status === 'completed';
   const isPaused = rule.status === 'paused';
+
+  const freqUnit =
+    rule.frequency === 'monthly'
+      ? 'mes'
+      : rule.frequency === 'yearly'
+      ? 'año'
+      : rule.frequency === 'biweekly'
+      ? 'quincena'
+      : 'semana';
+
+  const monthlyEquivalent =
+    rule.frequency === 'yearly'
+      ? parseFloat(rule.amount || '0') / 12
+      : rule.frequency === 'biweekly'
+      ? parseFloat(rule.amount || '0') * 2
+      : rule.frequency === 'weekly'
+      ? parseFloat(rule.amount || '0') * (52 / 12)
+      : null;
 
   const totalInst = rule.totalInstallments || 1;
   const currInst = rule.currentInstallment;
@@ -104,6 +124,8 @@ export const InstallmentCard: React.FC<InstallmentCardProps> = ({
           ? 'border-amber-500/30 bg-amber-500/5'
           : isDebt
           ? 'border-purple-500/40 bg-purple-500/5 hover:border-purple-500/70 hover:shadow-sm'
+          : isSubscription
+          ? 'border-sky-500/40 bg-sky-500/5 hover:border-sky-500/70 hover:shadow-sm'
           : isIncome
           ? 'border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-500/70 hover:shadow-sm'
           : 'border-border/60 bg-background hover:border-border hover:shadow-sm'
@@ -117,19 +139,25 @@ export const InstallmentCard: React.FC<InstallmentCardProps> = ({
             style={{
               backgroundColor: isDebt
                 ? 'rgba(168, 85, 247, 0.15)'
+                : isSubscription
+                ? 'rgba(56, 189, 248, 0.15)'
                 : isIncome
                 ? 'rgba(16, 185, 129, 0.15)'
                 : 'rgba(59, 130, 246, 0.15)',
               borderColor: isDebt
                 ? 'rgba(168, 85, 247, 0.4)'
+                : isSubscription
+                ? 'rgba(56, 189, 248, 0.4)'
                 : isIncome
                 ? 'rgba(16, 185, 129, 0.4)'
                 : 'rgba(59, 130, 246, 0.4)',
-              color: isDebt ? '#A855F7' : isIncome ? '#10B981' : '#3B82F6',
+              color: isDebt ? '#A855F7' : isSubscription ? '#38BDF8' : isIncome ? '#10B981' : '#3B82F6',
             }}
           >
             {isDebt ? (
               <CreditCard className="w-4 h-4" />
+            ) : isSubscription ? (
+              <Repeat className="w-4 h-4" />
             ) : isIncome ? (
               <ArrowDownLeft className="w-4 h-4" />
             ) : (
@@ -145,6 +173,10 @@ export const InstallmentCard: React.FC<InstallmentCardProps> = ({
               {isDebt ? (
                 <span className="text-[10px] font-mono px-1.5 py-0.5 border border-purple-500/40 bg-purple-500/10 text-purple-400 font-semibold">
                   Deuda / Cuotas
+                </span>
+              ) : isSubscription ? (
+                <span className="text-[10px] font-mono px-1.5 py-0.5 border border-sky-500/40 bg-sky-500/10 text-sky-400 font-semibold">
+                  Suscripción / Plan
                 </span>
               ) : isIncome ? (
                 <span className="text-[10px] font-mono px-1.5 py-0.5 border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-semibold">
@@ -196,8 +228,13 @@ export const InstallmentCard: React.FC<InstallmentCardProps> = ({
             {isIncome ? '+' : '-'}{formatMoney(rule.amount, rule.currency)}
           </p>
           <p className="text-[10px] text-muted-foreground font-mono">
-            {rule.currency} / {rule.frequency === 'monthly' ? 'mes' : rule.frequency}
+            {rule.currency} / {freqUnit}
           </p>
+          {monthlyEquivalent !== null && (
+            <p className="text-[10px] text-muted-foreground/80 font-mono">
+              ≈ {formatMoney(monthlyEquivalent.toFixed(2), rule.currency)}/mes
+            </p>
+          )}
         </div>
       </div>
 
@@ -244,6 +281,9 @@ export const InstallmentCard: React.FC<InstallmentCardProps> = ({
             {isCompleted
               ? 'Todas las cuotas completadas'
               : `Próximo cobro: ${nextRunFormatted} (Día ${rule.dayOfMonth})`}
+            {!isCompleted && rule.reminderDaysBefore && rule.reminderDaysBefore > 2
+              ? ` · Aviso ${rule.reminderDaysBefore}d antes`
+              : ''}
           </span>
         </div>
 

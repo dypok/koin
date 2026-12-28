@@ -201,6 +201,8 @@ export const CreateRecurringRuleSchema = z.object({
   frequency: z.enum(['monthly', 'biweekly', 'weekly', 'yearly']).default('monthly'),
   dayOfMonth: z.number().int().min(1).max(31).default(1),
   isInstallment: z.boolean().default(false),
+  isSubscription: z.boolean().default(false).optional(),
+  reminderDaysBefore: z.number().int().min(0).max(30).default(2).optional(),
   totalInstallments: z.number().int().min(1).max(360).optional().nullable(),
   principalAmount: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Capital decimal positivo inválido').optional().nullable(),
   totalInterestAmount: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Interés decimal positivo inválido').optional().nullable(),

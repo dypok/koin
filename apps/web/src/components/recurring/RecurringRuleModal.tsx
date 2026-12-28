@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, Calendar, TrendingUp, TrendingDown, CreditCard, DollarSign } from 'lucide-react';
+import { X, Check, Calendar, TrendingUp, TrendingDown, CreditCard, DollarSign, Repeat, Bell } from 'lucide-react';
 import {
   RecurringRuleDTO,
   TransactionType,
@@ -17,10 +17,34 @@ interface RecurringRuleModalProps {
   isOpen: boolean;
   onClose: () => void;
   ruleToEdit?: RecurringRuleDTO | null;
+  defaultMode?: ModalMode;
   onSuccess?: (rule: RecurringRuleDTO) => void;
 }
 
-type ModalMode = 'salary' | 'expense' | 'debt';
+type ModalMode = 'subscription' | 'expense' | 'salary' | 'debt';
+
+interface SubscriptionPreset {
+  name: string;
+  group: 'streaming' | 'telecom';
+}
+
+const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
+  { name: 'Netflix', group: 'streaming' },
+  { name: 'Spotify', group: 'streaming' },
+  { name: 'YouTube Premium', group: 'streaming' },
+  { name: 'Disney+', group: 'streaming' },
+  { name: 'Amazon Prime', group: 'streaming' },
+  { name: 'Max', group: 'streaming' },
+  { name: 'ChatGPT Plus', group: 'streaming' },
+  { name: 'iCloud+', group: 'streaming' },
+  { name: 'Google One', group: 'streaming' },
+  { name: 'Apple TV+', group: 'streaming' },
+  { name: 'Plan Claro', group: 'telecom' },
+  { name: 'Plan Movistar', group: 'telecom' },
+  { name: 'Plan Tigo', group: 'telecom' },
+  { name: 'Plan WOM', group: 'telecom' },
+  { name: 'Internet Fibra', group: 'telecom' },
+];
 
 const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {
   monthly: 'Mensual',
@@ -33,6 +57,7 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
   isOpen,
   onClose,
   ruleToEdit,
+  defaultMode = 'salary',
   onSuccess,
 }) => {
   const isEditing = !!ruleToEdit;
@@ -41,7 +66,7 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
   const { categories, fetchCategories } = useTransactionStore();
   const { createRule, updateRule } = useRecurringStore();
 
-  const [mode, setMode] = useState<ModalMode>('salary');
+  const [mode, setMode] = useState<ModalMode>(defaultMode);
   const [name, setName] = useState('');
   const [accountId, setAccountId] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -51,6 +76,8 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
   const [autoApply, setAutoApply] = useState(true);
   const [nextRunDate, setNextRunDate] = useState('');
   const [note, setNote] = useState('');
+  const [reminderDaysBefore, setReminderDaysBefore] = useState<number>(2);
+  const [isSubscriptionEdit, setIsSubscriptionEdit] = useState<boolean>(false);
 
   // Debt-specific state
   const [totalInstallments, setTotalInstallments] = useState('12');
@@ -69,6 +96,15 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
   }, [activeProfile?.id]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     if (ruleToEdit) {
       setName(ruleToEdit.name);
       setAccountId(ruleToEdit.accountId);
@@ -79,6 +115,8 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
       setAutoApply(ruleToEdit.autoApply);
       setNextRunDate(ruleToEdit.nextRunDate.substring(0, 10));
       setNote(ruleToEdit.note || '');
+      setReminderDaysBefore(ruleToEdit.reminderDaysBefore ?? (ruleToEdit.isSubscription && ruleToEdit.frequency === 'yearly' ? 7 : 2));
+      setIsSubscriptionEdit(Boolean(ruleToEdit.isSubscription));
 
       if (ruleToEdit.isInstallment) {
         setMode('debt');
@@ -92,20 +130,39 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
         }
       } else if (ruleToEdit.type === 'income') {
         setMode('salary');
+      } else if (ruleToEdit.isSubscription) {
+        setMode('subscription');
       } else {
         setMode('expense');
       }
     } else {
-      // Default creation state
-      setMode('salary');
-      setName('Salario Mensual Nómina');
+      // Default creation state honoring defaultMode
+      const initialMode: ModalMode = defaultMode || 'salary';
+      setMode(initialMode);
+      setIsSubscriptionEdit(initialMode === 'subscription');
+      if (initialMode === 'subscription') {
+        setName('');
+        setDayOfMonth(5);
+        setReminderDaysBefore(3);
+      } else if (initialMode === 'expense') {
+        setName('Arriendo / Vivienda');
+        setDayOfMonth(5);
+        setReminderDaysBefore(2);
+      } else if (initialMode === 'debt') {
+        setName('Crédito / Préstamo a Cuotas');
+        setDayOfMonth(15);
+        setReminderDaysBefore(2);
+      } else {
+        setName('Salario Mensual Nómina');
+        setDayOfMonth(1);
+        setReminderDaysBefore(2);
+      }
       setAmount('');
       setFrequency('monthly');
-      setDayOfMonth(1);
       setAutoApply(true);
       setNote('');
 
-      // Default date to today or next 1st
+      // Default date to today
       const now = new Date();
       const yyyy = now.getFullYear();
       const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -119,7 +176,7 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
     }
 
     setErrorMsg(null);
-  }, [ruleToEdit, isOpen]);
+  }, [ruleToEdit, isOpen, defaultMode]);
 
   // Set default account when accounts load
   useEffect(() => {
@@ -184,20 +241,46 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
   const handleModeChange = (newMode: ModalMode) => {
     setMode(newMode);
     if (!ruleToEdit) {
-      if (newMode === 'salary') {
+      setIsSubscriptionEdit(newMode === 'subscription');
+      if (newMode === 'subscription') {
+        setName('');
+        setFrequency('monthly');
+        setDayOfMonth(5);
+        setReminderDaysBefore(3);
+      } else if (newMode === 'salary') {
         setName('Salario Mensual Nómina');
         setFrequency('monthly');
         setDayOfMonth(1);
+        setReminderDaysBefore(2);
       } else if (newMode === 'expense') {
         setName('Arriendo / Vivienda');
         setFrequency('monthly');
         setDayOfMonth(5);
+        setReminderDaysBefore(2);
       } else if (newMode === 'debt') {
         setName('Crédito / Préstamo a Cuotas');
         setFrequency('monthly');
         setDayOfMonth(15);
+        setReminderDaysBefore(2);
       }
     }
+  };
+
+  const applySubscriptionPreset = (preset: SubscriptionPreset) => {
+    setName(preset.name);
+    setReminderDaysBefore(frequency === 'yearly' ? 7 : 3);
+    const expenseCats = categories.filter((c) => c.type === 'expense');
+    const matched =
+      preset.group === 'streaming'
+        ? expenseCats.find((c) => {
+            const n = c.name.toLowerCase();
+            return n.includes('entreten') || n.includes('suscrip') || n.includes('ocio');
+          })
+        : expenseCats.find((c) => {
+            const n = c.name.toLowerCase();
+            return n.includes('servic') || n.includes('hogar') || n.includes('viviend') || n.includes('internet');
+          });
+    if (matched) setCategoryId(matched.id);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -228,6 +311,9 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
 
     try {
       const isInstallment = mode === 'debt';
+      const isSubscription = isEditing
+        ? !isInstallment && mode !== 'salary' && isSubscriptionEdit
+        : mode === 'subscription';
       const type: TransactionType = mode === 'salary' ? 'income' : 'expense';
 
       if (isEditing && ruleToEdit) {
@@ -237,6 +323,8 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
           categoryId: categoryId || undefined,
           amount: finalAmount,
           dayOfMonth,
+          isSubscription,
+          reminderDaysBefore,
           autoApply,
           nextRunDate,
           note: note.trim() || undefined,
@@ -255,6 +343,8 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
             frequency,
             dayOfMonth,
             isInstallment,
+            isSubscription,
+            reminderDaysBefore,
             totalInstallments: isInstallment ? numMonths : undefined,
             principalAmount: isInstallment && numPrincipal > 0 ? numPrincipal.toFixed(2) : undefined,
             totalInterestAmount: isInstallment && calculatedInterestTotal > 0 ? calculatedInterestTotal.toFixed(2) : undefined,
@@ -314,39 +404,52 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
 
           {/* 1. Modal Mode Selector (Solo en creación) */}
           {!isEditing && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
-                onClick={() => handleModeChange('salary')}
-                className={`p-3 border text-center transition-all flex flex-col items-center gap-1.5 ${
-                  mode === 'salary'
-                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500 font-semibold'
+                onClick={() => handleModeChange('subscription')}
+                className={`p-2.5 border text-center transition-all flex flex-col items-center gap-1.5 ${
+                  mode === 'subscription'
+                    ? 'border-sky-400 bg-sky-500/10 text-sky-400 font-semibold'
                     : 'border-border/50 hover:border-border text-foreground/80 bg-muted/5'
                 }`}
               >
-                <TrendingUp className="w-4 h-4" />
-                <span className="text-[11px]">Salario / Ingreso Fijo</span>
+                <Repeat className="w-4 h-4" />
+                <span className="text-[11px]">Suscripción / Plan</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleModeChange('expense')}
-                className={`p-3 border text-center transition-all flex flex-col items-center gap-1.5 ${
+                className={`p-2.5 border text-center transition-all flex flex-col items-center gap-1.5 ${
                   mode === 'expense'
-                    ? 'border-blue-500 bg-blue-500/10 text-blue-500 font-semibold'
+                    ? 'border-blue-500 bg-blue-500/10 text-blue-400 font-semibold'
                     : 'border-border/50 hover:border-border text-foreground/80 bg-muted/5'
                 }`}
               >
                 <TrendingDown className="w-4 h-4" />
-                <span className="text-[11px]">Gasto Fijo Mensual</span>
+                <span className="text-[11px]">Gasto Fijo</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleModeChange('salary')}
+                className={`p-2.5 border text-center transition-all flex flex-col items-center gap-1.5 ${
+                  mode === 'salary'
+                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 font-semibold'
+                    : 'border-border/50 hover:border-border text-foreground/80 bg-muted/5'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4" />
+                <span className="text-[11px]">Ingreso Fijo</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleModeChange('debt')}
-                className={`p-3 border text-center transition-all flex flex-col items-center gap-1.5 ${
+                className={`p-2.5 border text-center transition-all flex flex-col items-center gap-1.5 ${
                   mode === 'debt'
-                    ? 'border-purple-500 bg-purple-500/10 text-purple-500 font-semibold'
+                    ? 'border-purple-500 bg-purple-500/10 text-purple-400 font-semibold'
                     : 'border-border/50 hover:border-border text-foreground/80 bg-muted/5'
                 }`}
               >
@@ -354,6 +457,74 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
                 <span className="text-[11px]">Deuda a Cuotas</span>
               </button>
             </div>
+          )}
+
+          {/* Subscription Quick Presets */}
+          {mode === 'subscription' && !isEditing && (
+            <div className="p-3 border border-sky-500/30 bg-sky-500/5 space-y-2.5">
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-mono uppercase tracking-wider text-sky-400 font-semibold">
+                  Streaming y Servicios Digitales
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUBSCRIPTION_PRESETS.filter((p) => p.group === 'streaming').map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => applySubscriptionPreset(preset)}
+                      className={`px-2 py-1 text-[11px] border transition-colors ${
+                        name === preset.name
+                          ? 'border-sky-400 bg-sky-500/15 text-sky-300 font-semibold'
+                          : 'border-border/60 bg-background text-muted-foreground hover:text-foreground hover:border-border'
+                      }`}
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 pt-1 border-t border-border/30">
+                <span className="block text-[10px] font-mono uppercase tracking-wider text-sky-400 font-semibold">
+                  Planes Móviles e Internet
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUBSCRIPTION_PRESETS.filter((p) => p.group === 'telecom').map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => applySubscriptionPreset(preset)}
+                      className={`px-2 py-1 text-[11px] border transition-colors ${
+                        name === preset.name
+                          ? 'border-sky-400 bg-sky-500/15 text-sky-300 font-semibold'
+                          : 'border-border/60 bg-background text-muted-foreground hover:text-foreground hover:border-border'
+                      }`}
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Toggle classification when editing a non-installment expense */}
+          {isEditing && mode !== 'salary' && mode !== 'debt' && (
+            <label className="flex items-center gap-2 text-xs cursor-pointer p-2.5 border border-border/50 bg-muted/5">
+              <input
+                type="checkbox"
+                checked={isSubscriptionEdit}
+                onChange={(e) => {
+                  setIsSubscriptionEdit(e.target.checked);
+                  if (e.target.checked) setMode('subscription');
+                  else setMode('expense');
+                }}
+                className="rounded border-border/60 text-sky-400 focus:ring-sky-400 w-4 h-4"
+              />
+              <span className="text-foreground font-medium">
+                Clasificar como Suscripción o Plan digital/móvil
+              </span>
+            </label>
           )}
 
           {/* 2. Nombre del Compromiso */}
@@ -553,7 +724,13 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
                 </label>
                 <select
                   value={frequency}
-                  onChange={(e) => setFrequency(e.target.value as RecurrenceFrequency)}
+                  onChange={(e) => {
+                    const nextFreq = e.target.value as RecurrenceFrequency;
+                    setFrequency(nextFreq);
+                    if (mode === 'subscription' && nextFreq === 'yearly' && reminderDaysBefore < 7) {
+                      setReminderDaysBefore(7);
+                    }
+                  }}
                   className="w-full px-3 py-2 bg-muted/20 border border-border/60 text-foreground text-xs focus:outline-none focus:border-primary transition-colors"
                 >
                   {(Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[]).map((f) => (
@@ -597,6 +774,26 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
               />
             </div>
           </div>
+
+          {/* 5b. Aviso anticipado para suscripciones / renovaciones */}
+          {mode !== 'salary' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 border border-border/40 bg-muted/5">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Bell className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>Aviso anticipado (bot Telegram / WhatsApp)</span>
+              </div>
+              <select
+                value={reminderDaysBefore}
+                onChange={(e) => setReminderDaysBefore(parseInt(e.target.value, 10))}
+                className="px-2.5 py-1.5 bg-background border border-border/60 text-foreground text-xs focus:outline-none focus:border-primary font-mono"
+              >
+                <option value={2}>2 días antes</option>
+                <option value={3}>3 días antes</option>
+                <option value={5}>5 días antes</option>
+                <option value={7}>7 días antes (ideal anual)</option>
+              </select>
+            </div>
+          )}
 
           {/* 6. Modo de Aplicación */}
           <div className="space-y-2 pt-1 border-t border-border/40">
